@@ -1,12 +1,12 @@
 import React from "react";
-import { clsx } from "clsx";
+import { cn } from "@/utils/utils";
 
 export function Text({ className, ...props }: React.ComponentPropsWithoutRef<"p">) {
     return (
-        <p data-slot="text" {...props} className={clsx(className, "text-muted-foreground text-sm/6 sm:text-base/6")} />
+        <p data-slot="text" {...props} className={cn("text-muted-foreground text-sm/6 sm:text-base/6", className)} />
     );
 }
 
 export function ErrorMessage({ className, ...props }: React.ComponentPropsWithoutRef<"p">) {
-    return <p data-slot="text" {...props} className={clsx(className, "text-destructive text-sm text-nowrap")} />;
+    return <p data-slot="text" {...props} className={cn("text-destructive text-sm text-nowrap", className)} />;
 }

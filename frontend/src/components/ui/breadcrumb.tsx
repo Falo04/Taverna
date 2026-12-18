@@ -3,17 +3,17 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
-import clsx from "clsx";
+import { cn } from "@/utils/utils";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
-    return <nav aria-label="breadcrumb" data-slot="breadcrumb" className={clsx(className)} {...props} />;
+    return <nav aria-label="breadcrumb" data-slot="breadcrumb" className={cn(className)} {...props} />;
 }
 
 function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
     return (
         <ol
             data-slot="breadcrumb-list"
-            className={clsx(
+            className={cn(
                 "text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm wrap-break-word",
                 className,
             )}
@@ -23,7 +23,7 @@ function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
 }
 
 function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
-    return <li data-slot="breadcrumb-item" className={clsx("inline-flex items-center gap-1", className)} {...props} />;
+    return <li data-slot="breadcrumb-item" className={cn("inline-flex items-center gap-1", className)} {...props} />;
 }
 
 function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">) {
@@ -31,7 +31,7 @@ function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProp
         defaultTagName: "a",
         props: mergeProps<"a">(
             {
-                className: clsx("transition-colors hover:text-foreground", className),
+                className: cn("transition-colors hover:text-foreground", className),
             },
             props,
         ),
@@ -49,7 +49,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
             role="link"
             aria-disabled="true"
             aria-current="page"
-            className={clsx("text-foreground font-normal", className)}
+            className={cn("text-foreground font-normal", className)}
             {...props}
         />
     );
@@ -61,7 +61,7 @@ function BreadcrumbSeparator({ children, className, ...props }: React.ComponentP
             data-slot="breadcrumb-separator"
             role="presentation"
             aria-hidden="true"
-            className={clsx("[&>svg]:size-3.5", className)}
+            className={cn("[&>svg]:size-3.5", className)}
             {...props}
         >
             {children ?? <ChevronRightIcon />}
@@ -75,7 +75,7 @@ function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span"
             data-slot="breadcrumb-ellipsis"
             role="presentation"
             aria-hidden="true"
-            className={clsx("flex size-5 items-center justify-center [&>svg]:size-4", className)}
+            className={cn("flex size-5 items-center justify-center [&>svg]:size-4", className)}
             {...props}
         >
             <MoreHorizontalIcon />

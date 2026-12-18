@@ -12,6 +12,9 @@ export type FormProps = {
     /** The action that should run when pressing submitting the form */
     onSubmit: () => void;
 
+    /** Turn off the browser's own validation, for forms that show their errors themselves */
+    noValidate?: boolean;
+
     /** The child elements of the form */
     children?: React.ReactNode | Array<React.ReactNode>;
 };
@@ -28,7 +31,7 @@ function Form(props: FormProps) {
                 e.preventDefault();
                 props.onSubmit();
             }}
-            className={cn(props.className, "w-full space-y-8")}
+            className={cn("w-full space-y-8", props.className)}
         >
             {props.children}
         </form>
