@@ -1,8 +1,8 @@
 {
     "button": {
-        "sign-in-with-sso": "Melde dich an"
+        "sign-in-with-sso": "Weiter mit Single Sign-on"
     },
-    "login": {
-        "title": "Recipe App"
+    "heading": {
+        "title": "Bei Taverna anmelden"
     }
 }

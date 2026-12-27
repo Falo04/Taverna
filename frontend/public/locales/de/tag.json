@@ -1,22 +1,13 @@
 {
+    "accessibility": {
+        "edit": "{{name}} bearbeiten"
+    },
     "button": {
-        "create": "Tag erstellen",
-        "create-short": "Hinzuf\u00fcgen",
-        "delete": "Tag l\u00f6schen",
-        "edit": "Tag bearbeiten",
-        "update": "Tag aktualisieren"
+        "keep": "Behalten",
+        "new": "Neuer Tag"
     },
-    "dialog": {
-        "create-description": "Beschreibung zum Erstellen eines Tags",
-        "create-title": "Ein Tag erstellen",
-        "delete-description": "Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden",
-        "delete-title": "Tag l\u00f6schen:",
-        "update-description": "Details des Tags aktualisieren",
-        "update-title": "Tag aktualisieren"
-    },
-    "empty": {
-        "no-tags": "Noch keine Tags",
-        "no-tags-description": "Du hast noch keine Tags gespeichert. Erstelle einen, um deine Rezepte zu organisieren."
+    "description": {
+        "no-tags": "Du hast noch keine Tags gespeichert. Erstelle einen, um deine Rezepte zu organisieren."
     },
     "error": {
         "name-already-exists": "Ein Tag mit diesem Namen existiert bereits",
@@ -24,16 +15,11 @@
         "too-long": "Name zu lang, maximal 255 Zeichen erlaubt."
     },
     "heading": {
-        "overview-description": "Verwalte deine Tags und organisiere sie f\u00fcr deine Rezepte",
-        "overview-title": "Tag \u00dcbersicht",
-        "tags-recipes-description": "Alle Rezepte die zu dem Tag gemappt sind.",
-        "tags-recipes-title": "Tag: {{object}}"
+        "no-tags": "Noch keine Tags"
     },
     "label": {
-        "placeholder": "Tag-Namen eingeben"
-    },
-    "placeholder": {
-        "empty": "Keine Tags gefunden"
+        "recipe-count_one": "{{count}} Rezept",
+        "recipe-count_other": "{{count}} Rezepte"
     },
     "toast": {
         "created-success": "Tag erfolgreich erstellt",

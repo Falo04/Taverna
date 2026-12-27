@@ -23,27 +23,3 @@ export function useIsMobile(): boolean {
 
     return !!isMobile;
 }
-
-/** The screen width in pixels below which the sidebar collapses, wider than {@link MOBILE_BREAKPOINT} */
-const SIDEBAR_MOBILE_BREAKPOINT: number = 1024;
-
-/**
- * Determines if the current screen is narrow enough to collapse the sidebar.
- *
- * @returns Whether the screen is narrower than {@link SIDEBAR_MOBILE_BREAKPOINT}
- */
-export function useIsMobileSidebar() {
-    const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined);
-
-    React.useEffect(() => {
-        const mql = window.matchMedia(`(max-width: ${SIDEBAR_MOBILE_BREAKPOINT - 1}px)`);
-        const onChange = () => {
-            setIsMobile(window.innerWidth < SIDEBAR_MOBILE_BREAKPOINT);
-        };
-        mql.addEventListener("change", onChange);
-        setIsMobile(window.innerWidth < SIDEBAR_MOBILE_BREAKPOINT);
-        return () => mql.removeEventListener("change", onChange);
-    }, []);
-
-    return !!isMobile;
-}

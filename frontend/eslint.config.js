@@ -59,14 +59,4 @@ export default defineConfig([
             "jsdoc/tag-lines": ["warn", "any", { startLines: 1 }],
         },
     },
-    {
-        files: [
-            "src/components/dialogs/*.tsx",
-            "src/components/recipe-table.tsx",
-            "src/routes/_app/app/recipes/$recipeId/_recipes/index.tsx",
-            "src/routes/_app/app/tags/$tagId/_tag/index.tsx",
-            "src/routes/_app/app/tags/index.tsx",
-        ],
-        rules: { "no-restricted-imports": "off" },
-    },
 ]);

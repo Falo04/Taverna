@@ -1,54 +1,54 @@
 {
     "accessibility": {
         "actions": "Aktionen",
+        "back": "Zur\u00fcck",
+        "description": "Beschreibung",
+        "main-navigation": "Hauptnavigation",
         "open-menu": "Men\u00fc \u00f6ffnen",
         "remove": "Entfernen"
     },
     "button": {
-        "close": "Schlie\u00dfen"
-    },
-    "empty": {
-        "none": "Keine"
+        "cancel": "Abbrechen",
+        "delete": "L\u00f6schen",
+        "delete-confirm": "Endg\u00fcltig l\u00f6schen?",
+        "new-recipe": "Neues Rezept",
+        "save": "Speichern",
+        "theme-dark": "Dunkles Design verwenden",
+        "theme-light": "Helles Design verwenden",
+        "theme-system": "Design des Systems verwenden"
     },
     "error": {
         "stepper-message": "Fehler, bitte korrekte Informationen angeben"
     },
+    "heading": {
+        "commands": "Befehle",
+        "library": "Bibliothek",
+        "pages": "Seiten"
+    },
     "label": {
-        "appearance": "Darstellung ausw\u00e4hlen",
+        "account": "Konto",
         "color": "Farbe",
-        "dark": "Dunkler Modus",
-        "de": "\ud83c\udde9\ud83c\uddea Deutsch",
-        "description": "Beschreibung",
-        "en": "\ud83c\uddfa\ud83c\uddf8 Englisch",
-        "language": "Sprache ausw\u00e4hlen",
-        "light": "Heller Modus",
+        "coming-later": "Kommt sp\u00e4ter",
+        "ingredients": "Zutaten",
+        "meal-plan": "Essensplan",
         "name": "Name",
         "next": "N\u00e4chste Seite",
+        "none": "Keine",
+        "nothing-found": "Nichts gefunden",
         "prev": "Vorherige Seite",
-        "steps": "Schritt"
+        "quick-search": "Suchen oder springen zu",
+        "shopping-list": "Einkaufsliste",
+        "what-to-cook": "Was koche ich?"
     },
     "menu": {
-        "app-title": "Rezept-App",
-        "dashboard": "\u00dcbersicht",
-        "ingredients": "Zutaten",
-        "personal-label": "Pers\u00f6nlich",
+        "app-title": "Taverna",
         "recipes": "Rezepte",
-        "settings": "Einstellungen",
-        "tags": "Tags",
-        "tool-label": "Tabellen"
-    },
-    "sr-only": {
-        "breadcrumb-menu": "Navigationsmen\u00fc"
+        "tags": "Tags"
     },
     "table": {
-        "color": "Farbe",
         "description": "Beschreibung",
         "name": "Name",
         "no-result": "Sieht leer aus...",
         "tags": "Tags"
-    },
-    "toast": {
-        "general-error": "Etwas ist schiefgelaufen...",
-        "loading": "Lade..."
     }
 }

@@ -1,42 +1,27 @@
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { ChefHatIcon, ShieldCheckIcon } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button.tsx";
-import { Soup } from "lucide-react";
+import { Card } from "@/components/ui/card.tsx";
+import { Heading } from "@/components/ui/heading.tsx";
 
 /**
- * The properties for {@link Login}
- */
-export type LoginProps = {
-    onLogin: () => void;
-};
-
-/**
- * The Login view
+ * The sign-in screen, shown without the app shell; single sign-on is the only way in
  */
 export function Login() {
     const [t] = useTranslation("login");
 
     return (
-        <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-            <div className="w-full max-w-sm">
-                <div className="flex flex-col gap-6">
-                    <Card>
-                        <CardHeader>
-                            <div className={"flex items-center justify-center gap-4"}>
-                                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                                    <Soup className="size-4" />
-                                </div>
-                                <CardTitle className="text-2xl">{t("login.title")}</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <CardContent className={"mt-4"}>
-                            <ButtonLink className={"w-full"} href={"/api/frontend/v1/oidc/begin-login"}>
-                                {t("button.sign-in-with-sso")}
-                            </ButtonLink>
-                        </CardContent>
-                    </Card>
+        <div className={"bg-sidebar grid min-h-dvh place-items-center p-4"}>
+            <Card className={"w-full max-w-sm items-center gap-8 rounded-2xl px-6 py-10 shadow-sm sm:px-8"}>
+                <div className={"flex flex-col items-center gap-3 text-center"}>
+                    <ChefHatIcon className={"text-primary size-8"} />
+                    <Heading className={"text-[28px] font-medium"}>{t("heading.title")}</Heading>
                 </div>
-            </div>
+                <ButtonLink href={"/api/frontend/v1/oidc/begin-login"} className={"h-12 w-full gap-2"}>
+                    <ShieldCheckIcon className={"size-[18px]"} />
+                    {t("button.sign-in-with-sso")}
+                </ButtonLink>
+            </Card>
         </div>
     );
 }

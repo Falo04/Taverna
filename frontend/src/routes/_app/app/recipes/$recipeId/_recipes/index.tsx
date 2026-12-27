@@ -1,37 +1,60 @@
-import { Subheading } from "@/components/ui/heading.tsx";
-import { Text } from "@/components/ui/text.tsx";
+import React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Badge, badgeVariants } from "@/components/ui/badge.tsx";
-import type { VariantProps } from "class-variance-authority";
-import React, { Suspense } from "react";
-import { useGetRecipe } from "@/api/generated/endpoints";
-import { Spinner } from "@/components/ui/spinner.tsx";
-import HeadingLayout from "@/components/layouts/heading-layout.tsx";
-import { Card, CardContent } from "@/components/ui/card.tsx";
-import { Button } from "@/components/ui/button.tsx";
+import { toast } from "sonner";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu.tsx";
-import { CookingPotIcon, LucideCarrot, MoreHorizontalIcon, PenBoxIcon, Trash2Icon } from "lucide-react";
-import { DeleteRecipeDialog } from "@/components/dialogs/delete-recipe.tsx";
-import { Separator } from "@/components/ui/separator.tsx";
+    ArrowLeftIcon,
+    CalendarPlusIcon,
+    CameraIcon,
+    CheckCheckIcon,
+    ChefHatIcon,
+    HeartIcon,
+    PencilIcon,
+    ShoppingCartIcon,
+    StarIcon,
+    Trash2Icon,
+    XIcon,
+} from "lucide-react";
+import { useDeleteRecipe, useGetRecipe } from "@/api/generated/endpoints.ts";
+import { isApiError } from "@/api/error.ts";
+import { GreyedOut } from "@/components/greyed-out.tsx";
+import { PlateCover } from "@/components/plate-cover.tsx";
+import { usePageHeader } from "@/components/shell/use-page-header.ts";
+import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { Heading, Subheading } from "@/components/ui/heading.tsx";
+import { Spinner } from "@/components/ui/spinner.tsx";
+import { Text } from "@/components/ui/text.tsx";
+import { TAG_DOT } from "@/utils/tag-dot.ts";
+import { cn } from "@/utils/utils.ts";
 
-export type RecipeDetailProps = object;
-
-/** The recipe page, showing its ingredients, steps and tags */
-export function RecipeDetail() {
+/**
+ * The recipe page for the kitchen: cover with Back, Edit and Delete, whose confirmation takes the buttons' place, then
+ * tags, name, description and author, and the recipe ingredients next to the steps. Features that come later are
+ * greyed out. An unknown recipe leads back to the recipe list.
+ */
+function RecipeDetail() {
     const [t] = useTranslation("recipe");
     const [tg] = useTranslation();
-
-    const [openDelete, setOpenDelete] = React.useState<string | undefined>();
-
     const navigate = useNavigate();
     const { recipeId } = Route.useParams();
-    const { data: recipe } = useGetRecipe(recipeId);
+    const { data: recipe, error } = useGetRecipe(recipeId, {
+        query: {
+            throwOnError: (error) => !isApiError(error) || error.status >= 500,
+        },
+    });
+    const deleteRecipe = useDeleteRecipe();
+    const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+    React.useEffect(() => {
+        if (error) void navigate({ to: "/app/recipes" });
+    }, [error, navigate]);
+
+    usePageHeader([
+        { label: tg("menu.recipes"), link: { to: "/app/recipes", search: {} } },
+        ...(recipe ? [{ label: recipe.name }] : []),
+    ]);
 
     if (!recipe) {
         return (
@@ -41,121 +64,238 @@ export function RecipeDetail() {
         );
     }
 
+    const steps = [...recipe.steps].sort((a, b) => a.index - b.index);
+
     return (
-        <HeadingLayout
-            breadcrumbs={[
-                { label: tg("menu.recipes"), href: "/app/recipes", search: { page: 1, search: "" } },
-                { label: recipe.name },
-            ]}
-            heading={recipe.name}
-            description={recipe.description}
-            headingChildren={
-                <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger render={<Button variant={"ghost"} size={"icon"} />}>
-                        <span className={"sr-only"}>{tg("accessibility.open-menu")}</span>
-                        <MoreHorizontalIcon className={"w-5"} />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align={"end"}>
-                        <DropdownMenuItem
-                            onClick={async () => {
-                                await navigate({
-                                    to: "/app/recipes/$recipeId/update",
-                                    params: { recipeId: recipe.uuid },
-                                });
-                            }}
-                        >
-                            <PenBoxIcon className={"me-2.5 size-4"} />
-                            {t("button.edit")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setOpenDelete(recipe.uuid)}>
-                            <Trash2Icon className={"me-2.5 size-4"} />
-                            {t("button.delete")}
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            }
-        >
-            {recipe.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                    {recipe.tags.map((tag) => (
-                        <Link
-                            to="/app/tags/$tagId"
-                            params={{ tagId: tag.uuid }}
-                            search={{ page: 1, search: "" }}
-                            key={tag.uuid}
-                        >
-                            <Badge variant={tag.color.toLowerCase() as VariantProps<typeof badgeVariants>["variant"]}>
-                                {tag.name}
-                            </Badge>
-                        </Link>
-                    ))}
+        <div className={"mx-auto w-full max-w-5xl"}>
+            <div className={"relative"}>
+                <PlateCover className={"h-56 rounded-2xl sm:h-72"} />
+                <Link
+                    to={"/app/recipes"}
+                    search={{}}
+                    aria-label={tg("accessibility.back")}
+                    className={cn(
+                        buttonVariants({ variant: "outline", size: "icon-lg" }),
+                        "bg-background/80 absolute top-3 left-3 size-10 rounded-full backdrop-blur-md",
+                    )}
+                >
+                    <ArrowLeftIcon className={"size-[18px]"} />
+                </Link>
+                <div className={"absolute top-3 right-3 flex gap-2"}>
+                    {confirmDelete ? (
+                        <>
+                            <Button
+                                variant={"outline"}
+                                size={"icon-lg"}
+                                aria-label={tg("button.cancel")}
+                                className={"bg-background/80 size-10 rounded-full backdrop-blur-md"}
+                                onClick={() => setConfirmDelete(false)}
+                            >
+                                <XIcon className={"size-[18px]"} />
+                            </Button>
+                            <Button
+                                variant={"outline"}
+                                className={
+                                    "bg-background/80 text-destructive hover:text-destructive h-10 rounded-full px-4 backdrop-blur-md"
+                                }
+                                disabled={deleteRecipe.isPending}
+                                onClick={() =>
+                                    deleteRecipe.mutate(
+                                        { recipeUuid: recipe.uuid },
+                                        {
+                                            onSuccess: async () => {
+                                                toast.success(t("toast.deleted-success"));
+                                                await navigate({ to: "/app/recipes" });
+                                            },
+                                        },
+                                    )
+                                }
+                            >
+                                <Trash2Icon />
+                                {tg("button.delete-confirm")}
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <GreyedOut>
+                                <Button
+                                    variant={"outline"}
+                                    size={"icon-lg"}
+                                    aria-label={t("accessibility.favourite")}
+                                    className={"bg-background/80 size-10 rounded-full backdrop-blur-md"}
+                                >
+                                    <HeartIcon className={"size-[18px]"} />
+                                </Button>
+                            </GreyedOut>
+                            <Link
+                                to={"/app/recipes/$recipeId/update"}
+                                params={{ recipeId: recipe.uuid }}
+                                aria-label={t("button.edit")}
+                                className={cn(
+                                    buttonVariants({ variant: "outline", size: "icon-lg" }),
+                                    "bg-background/80 size-10 rounded-full backdrop-blur-md",
+                                )}
+                            >
+                                <PencilIcon className={"size-[18px]"} />
+                            </Link>
+                            <Button
+                                variant={"outline"}
+                                size={"icon-lg"}
+                                aria-label={tg("button.delete")}
+                                className={"bg-background/80 size-10 rounded-full backdrop-blur-md"}
+                                onClick={() => setConfirmDelete(true)}
+                            >
+                                <Trash2Icon className={"size-[18px]"} />
+                            </Button>
+                        </>
+                    )}
                 </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-6">
-                {/* Ingredients */}
-                <Card className="bg-muted/40 py-4">
-                    <CardContent className="flex flex-col gap-4">
-                        <div className="flex items-center gap-2">
-                            <LucideCarrot className="text-muted-foreground size-4 shrink-0" />
-                            <Subheading level={2}>{t("heading.ingredients")}</Subheading>
-                        </div>
-                        <Separator />
-                        {recipe.ingredients.length === 0 ? (
-                            <Text className="text-center">{tg("empty.none")}</Text>
-                        ) : (
-                            <div className="flex flex-col divide-y">
-                                {recipe.ingredients.map((ingredient) => (
-                                    <div key={ingredient.uuid} className="flex items-center gap-3 py-2">
-                                        <span className="text-muted-foreground w-24 shrink-0 text-right text-sm">
-                                            {ingredient.amount} {ingredient.unit}
-                                        </span>
-                                        <span className="text-sm">{ingredient.name}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Steps */}
-                <Card className="bg-muted/40 col-span-1 py-4 md:col-span-2">
-                    <CardContent className="flex flex-col gap-4">
-                        <div className="flex items-center gap-2">
-                            <CookingPotIcon className="text-muted-foreground size-4 shrink-0" />
-                            <Subheading level={2}>{t("heading.steps")}</Subheading>
-                        </div>
-                        <Separator />
-                        {recipe.steps.length === 0 ? (
-                            <Text className="text-center">{tg("empty.none")}</Text>
-                        ) : (
-                            <div className="flex flex-col gap-4">
-                                {recipe.steps.map((step) => (
-                                    <div key={step.uuid} className="flex items-start gap-3">
-                                        <div className="bg-muted text-muted-foreground mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
-                                            {step.index + 1}
-                                        </div>
-                                        <Text className="flex-1">{step.step}</Text>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                <GreyedOut className={"absolute right-3 bottom-3"}>
+                    <Button variant={"outline"} className={"bg-background/80 gap-2 px-3 text-[12px] backdrop-blur-md"}>
+                        <CameraIcon />
+                        {t("button.change-photo")}
+                    </Button>
+                </GreyedOut>
             </div>
 
-            {openDelete && (
-                <Suspense>
-                    <DeleteRecipeDialog
-                        recipe_uuid={openDelete}
-                        onClose={async () => {
-                            setOpenDelete(undefined);
-                            await navigate({ to: "/app/recipes", search: { search: "", page: 0 } });
-                        }}
-                    />
-                </Suspense>
-            )}
-        </HeadingLayout>
+            <div className={"mt-4"}>
+                {recipe.tags.length > 0 && (
+                    <div className={"flex flex-wrap gap-x-4 gap-y-1 text-[13px]"}>
+                        {recipe.tags.map((tag) => (
+                            <Link
+                                key={tag.uuid}
+                                to={"/app/recipes"}
+                                search={{ tags: [tag.uuid] }}
+                                className={"text-muted-foreground hover:text-foreground flex items-center gap-2"}
+                            >
+                                <span className={cn("size-2 rounded-full", TAG_DOT[tag.color])} />
+                                {tag.name}
+                            </Link>
+                        ))}
+                    </div>
+                )}
+                <Heading className={"mt-2 text-[32px] leading-[1.15] font-medium"}>{recipe.name}</Heading>
+                {recipe.description && <Text className={"mt-2 max-w-xl text-[15px]"}>{recipe.description}</Text>}
+                <Text className={"mt-1 text-[13px]"}>{t("label.author", { name: recipe.user.name })}</Text>
+                <GreyedOut className={"mt-2"}>
+                    <div
+                        aria-label={t("accessibility.rating")}
+                        className={"flex flex-wrap items-center gap-x-3 gap-y-1"}
+                    >
+                        <span className={"flex gap-1"}>
+                            {[1, 2, 3, 4, 5].map((star) => (
+                                <StarIcon key={star} className={"text-muted-foreground/40 size-[18px]"} />
+                            ))}
+                        </span>
+                        <span className={"text-muted-foreground text-[13px]"}>{`${t("label.last-cooked")} –`}</span>
+                    </div>
+                </GreyedOut>
+
+                <GreyedOut className={"mt-6 flex w-full"}>
+                    <Card
+                        className={"bg-border grid w-full grid-cols-2 gap-px rounded-2xl py-0 shadow-xs sm:grid-cols-4"}
+                    >
+                        {[t("label.prep"), t("label.cook"), t("label.servings"), t("label.difficulty")].map((label) => (
+                            <div key={label} className={"bg-card px-4 py-3"}>
+                                <div className={"text-muted-foreground text-[12px]"}>{label}</div>
+                                <div className={"mt-1 text-[17px] font-medium tabular-nums"}>–</div>
+                            </div>
+                        ))}
+                    </Card>
+                </GreyedOut>
+
+                <div className={"mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"}>
+                    <GreyedOut className={"col-span-2 flex sm:col-span-1"}>
+                        <Button className={"h-12 w-full gap-2 text-base"}>
+                            <ChefHatIcon className={"size-[18px]"} />
+                            {t("button.start-cooking")}
+                        </Button>
+                    </GreyedOut>
+                    {(
+                        [
+                            [CalendarPlusIcon, t("button.plan"), "flex"],
+                            [ShoppingCartIcon, t("button.shopping-list"), "flex"],
+                            [CheckCheckIcon, t("button.cooked-this"), "col-span-2 flex sm:col-span-1"],
+                        ] as const
+                    ).map(([Icon, label, cell]) => (
+                        <GreyedOut key={label} className={cell}>
+                            <Button variant={"outline"} className={"bg-card h-12 w-full gap-2 text-[13px]"}>
+                                <Icon />
+                                {label}
+                            </Button>
+                        </GreyedOut>
+                    ))}
+                </div>
+            </div>
+
+            <div className={"mt-6 grid gap-6 lg:grid-cols-[340px_1fr] lg:items-start"}>
+                <section aria-labelledby={`${recipe.uuid}-ingredients`} className={"lg:sticky lg:top-8"}>
+                    <div className={"mb-3 flex items-baseline justify-between"}>
+                        <Subheading id={`${recipe.uuid}-ingredients`}>{t("heading.ingredients")}</Subheading>
+                        <GreyedOut>
+                            <span className={"text-muted-foreground text-[12px] tabular-nums"}>
+                                {`0/${recipe.ingredients.length}`}
+                            </span>
+                        </GreyedOut>
+                    </div>
+                    {recipe.ingredients.length === 0 ? (
+                        <Text>{tg("label.none")}</Text>
+                    ) : (
+                        <Card className={"rounded-2xl px-5 py-2 text-base shadow-xs"}>
+                            <ul className={"divide-y"}>
+                                {recipe.ingredients.map((ingredient, idx) => (
+                                    <li key={idx} className={"flex min-h-11 items-center gap-3"}>
+                                        <GreyedOut>
+                                            <Checkbox
+                                                aria-label={t("accessibility.have-ingredient", {
+                                                    name: ingredient.name,
+                                                })}
+                                                className={"size-5 rounded-md"}
+                                            />
+                                        </GreyedOut>
+                                        <span className={"flex-1"}>{ingredient.name}</span>
+                                        <span className={"text-[14px] tabular-nums"}>
+                                            {ingredient.amount}
+                                            <span
+                                                className={"text-muted-foreground ml-1 inline-block w-20 text-[13px]"}
+                                            >
+                                                {` ${ingredient.unit}`}
+                                            </span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                    )}
+                </section>
+
+                <section aria-labelledby={`${recipe.uuid}-steps`}>
+                    <Subheading id={`${recipe.uuid}-steps`} className={"mb-3"}>
+                        {t("heading.steps")}
+                    </Subheading>
+                    {steps.length === 0 ? (
+                        <Text>{tg("label.none")}</Text>
+                    ) : (
+                        <ol className={"space-y-2"}>
+                            {steps.map((step, idx) => (
+                                <li key={step.uuid ?? idx}>
+                                    <Card className={"flex-row gap-4 rounded-2xl p-5 text-base shadow-xs"}>
+                                        <span
+                                            className={
+                                                "text-primary w-5 shrink-0 font-serif text-[20px] leading-[24px] font-medium tabular-nums"
+                                            }
+                                        >
+                                            {idx + 1}
+                                        </span>
+                                        <span className={"text-[15px] leading-[24px]"}>{step.step}</span>
+                                    </Card>
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+            </div>
+        </div>
     );
 }
 

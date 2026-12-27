@@ -1,26 +1,24 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import React from "react";
 import { RecipeForm } from "@/components/recipe-form";
 import { useGetRecipe } from "@/api/generated/endpoints";
+import { isApiError } from "@/api/error.ts";
 import { Spinner } from "@/components/ui/spinner.tsx";
-import HeadingLayout from "@/components/layouts/heading-layout.tsx";
-import { Button } from "@/components/ui/button.tsx";
-import { XIcon } from "lucide-react";
-import { useTranslation } from "react-i18next";
 
 /**
- * The properties for {@link UpdateRecipe}
- */
-export type UpdateRecipeProps = object;
-
-/**
- * Updates the recipe data.
+ * The page to edit a recipe; an unknown recipe leads back to the recipe list
  */
 export function UpdateRecipe() {
-    const [t] = useTranslation("recipe");
-    const [tg] = useTranslation();
     const { recipeId } = Route.useParams();
-    const { data: recipe } = useGetRecipe(recipeId);
     const navigate = useNavigate();
+    const { data: recipe, error } = useGetRecipe(recipeId, {
+        query: { throwOnError: (error) => !isApiError(error) || error.status >= 500 },
+    });
+    const isUnknown = error !== null && recipe === undefined;
+
+    React.useEffect(() => {
+        if (isUnknown) void navigate({ to: "/app/recipes" });
+    }, [isUnknown, navigate]);
 
     if (!recipe) {
         return (
@@ -31,34 +29,10 @@ export function UpdateRecipe() {
     }
 
     return (
-        <HeadingLayout
-            breadcrumbs={[
-                { label: tg("menu.recipes"), href: "/app/recipes", search: { page: 1, search: "" } },
-                { label: recipe.name, href: "/app/recipes/$recipeId", params: { recipeId: recipe.uuid } },
-                { label: t("button.edit") },
-            ]}
-            heading={t("heading.update")}
-            description={t("heading.update-description")}
-            headingChildren={
-                <Button
-                    variant={"ghost"}
-                    size={"icon"}
-                    onClick={() =>
-                        navigate({
-                            to: "/app/recipes/$recipeId",
-                            params: { recipeId: recipe.uuid },
-                        })
-                    }
-                >
-                    <XIcon />
-                </Button>
-            }
-        >
-            <RecipeForm
-                formData={recipe}
-                navigate={(uuid) => navigate({ to: "/app/recipes/$recipeId", params: { recipeId: uuid } })}
-            />
-        </HeadingLayout>
+        <RecipeForm
+            formData={recipe}
+            navigate={(uuid) => navigate({ to: "/app/recipes/$recipeId", params: { recipeId: uuid } })}
+        />
     );
 }
 

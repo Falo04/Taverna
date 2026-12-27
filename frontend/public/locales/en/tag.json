@@ -1,22 +1,13 @@
 {
+    "accessibility": {
+        "edit": "Edit {{name}}"
+    },
     "button": {
-        "create": "Create Tag",
-        "create-short": "Add",
-        "delete": "Delete Tag",
-        "edit": "Edit Tag",
-        "update": "Update Tag"
+        "keep": "Keep",
+        "new": "New tag"
     },
-    "dialog": {
-        "create-description": "Provide a description for creating a new tag",
-        "create-title": "Create a Tag",
-        "delete-description": "This action cannot be undone",
-        "delete-title": "Delete Tag:",
-        "update-description": "Update the details of the tag",
-        "update-title": "Update Tag"
-    },
-    "empty": {
-        "no-tags": "No tags yet",
-        "no-tags-description": "You haven't stored any tags. Create one to organize your recipes."
+    "description": {
+        "no-tags": "You haven't stored any tags. Create one to organize your recipes."
     },
     "error": {
         "name-already-exists": "A tag with this name already exists",
@@ -24,16 +15,11 @@
         "too-long": "Name is too long, must be 255 characters or fewer."
     },
     "heading": {
-        "overview-description": "Manage your tags and organize them for your recipes",
-        "overview-title": "Tag Overview",
-        "tags-recipes-description": "All recipes which are mapped to this tag.",
-        "tags-recipes-title": "Tag: {{object}}"
+        "no-tags": "No tags yet"
     },
     "label": {
-        "placeholder": "Enter tag name"
-    },
-    "placeholder": {
-        "empty": "No tags found"
+        "recipe-count_one": "{{count}} recipe",
+        "recipe-count_other": "{{count}} recipes"
     },
     "toast": {
         "created-success": "Tag created successfully",

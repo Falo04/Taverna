@@ -1,75 +1,86 @@
 {
+    "accessibility": {
+        "add-favourite": "Zu Favoriten hinzuf\u00fcgen",
+        "favourite": "Favorit",
+        "filter-by-tag": "Nach Tag filtern",
+        "filters": "Filter",
+        "have-ingredient": "{{name}} vorhanden",
+        "rating": "Bewertung",
+        "remove-ingredient": "Zutat entfernen",
+        "remove-step": "Schritt entfernen",
+        "step": "Schritt",
+        "unit": "Einheit"
+    },
     "button": {
         "add-ingredient": "Zutat hinzuf\u00fcgen",
+        "add-photo": "Foto hinzuf\u00fcgen",
         "add-step": "Schritt hinzuf\u00fcgen",
-        "add-tags": "Tags hinzuf\u00fcgen",
-        "back": "Zur\u00fcck",
-        "copy": "Kopieren",
+        "all": "Alle",
+        "change-photo": "Foto \u00e4ndern",
+        "cooked-this": "Ich habe das gekocht",
         "create": "Rezept erstellen",
-        "create-short": "Hinzuf\u00fcgen",
-        "delete": "L\u00f6schen",
+        "create-tag": "Tag erstellen",
+        "easy": "Einfach",
         "edit": "Bearbeiten",
-        "next": "Weiter",
-        "update": "Rezept aktualisieren"
+        "favourites": "Favoriten",
+        "hard": "Schwer",
+        "import-link": "Von Link importieren",
+        "max-1-h": "\u2264 1 Std.",
+        "max-30-min": "\u2264 30 Min.",
+        "medium": "Mittel",
+        "new-tag": "Neuer Tag",
+        "plan": "Planen",
+        "reset-all": "Alle zur\u00fccksetzen",
+        "reset-filters": "Filter zur\u00fccksetzen",
+        "shopping-list": "Einkaufsliste",
+        "start-cooking": "Kochen starten"
     },
-    "dialog": {
-        "delete-description": "M\u00f6chtest du dieses Rezept wirklich l\u00f6schen? Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden.",
-        "delete-title": "Rezept l\u00f6schen"
-    },
-    "empty": {
-        "no-recipes": "Noch keine Rezepte",
-        "no-recipes-description": "Du hast noch keine Rezepte gespeichert. Erstelle dein erstes Rezept, um loszulegen."
+    "description": {
+        "no-matches": "Versuche eine andere Suche oder weniger Filter.",
+        "no-recipes": "Du hast noch keine Rezepte gespeichert. Erstelle dein erstes Rezept, um loszulegen."
     },
     "error": {
         "description-required": "Eine Beschreibung f\u00fcr das Rezept ist erforderlich",
         "ingre-amount": "Die Zutatenmenge darf nicht leer oder null sein",
         "ingre-name": "Bitte gib einen Namen an",
-        "ingre-unit": "Bitte gib eine Einheit an",
         "name-already-exists": "Ein Rezept mit diesem Namen existiert bereits",
         "name-required": "Ein Rezeptname ist erforderlich",
         "step-length-255": "Einzelschritt darf nicht l\u00e4nger als 255 Zeichen sein",
         "step-length-zero": "Einzelschritt darf nicht leer sein",
+        "tag-name-already-exists": "Ein Tag mit diesem Namen existiert bereits",
         "too-long": "Die Eingabe ist zu lang. Maximal 255 Zeichen erlaubt"
     },
-    "filter": {
-        "grid": "Raster",
-        "layout": "Layout",
-        "table": "Tabelle",
-        "view": "Ansicht"
-    },
     "heading": {
-        "create": "Rezept erstellen",
-        "create-description": "",
-        "ingredients": "Liste aller Zutaten",
-        "ingredients-title": "Gib deine Zutaten ein",
-        "overview-description": "Allgemeine Informationen zum Rezept",
-        "overview-title": "Rezept\u00fcbersicht",
-        "recipe": "Rezept: {{object}}",
-        "step-title": "Gib deine Schritte ein",
-        "steps": "Anleitung:",
-        "update": "Rezept aktualisieren",
-        "update-description": ""
+        "all-recipes": "Alle Rezepte",
+        "create": "Neues Rezept",
+        "ingredients": "Zutaten",
+        "no-matches": "Keine passenden Rezepte",
+        "no-recipes": "Noch keine Rezepte",
+        "overview-title": "Rezepte",
+        "steps": "Schritte",
+        "update": "Rezept bearbeiten"
     },
     "label": {
-        "placeholder": "Wert eingeben"
-    },
-    "placeholder": {
+        "all-tags": "Alle Tags",
         "amount": "Menge",
-        "description": "Beschreibung des Rezepts",
-        "name": "Name des Rezepts",
-        "name-ingredients": "Zutatenname",
-        "select-tags": "Tags ausw\u00e4hlen",
-        "step": "Schritt",
-        "tags-empty": "Keine Tags gefunden",
-        "unit": "Einheit"
-    },
-    "stepper": {
-        "ingredients-description": "Zutaten f\u00fcr das Rezept hinzuf\u00fcgen",
-        "ingredients-title": "Zutaten",
-        "meta-description": "Allgemeine Informationen angeben",
-        "meta-title": "Allgemeine Informationen",
-        "steps-description": "Anleitungsschritte f\u00fcr das Rezept hinzuf\u00fcgen",
-        "steps-title": "Anleitung"
+        "author": "Von {{name}}",
+        "cook": "Kochzeit",
+        "cook-min": "Kochzeit (Min.)",
+        "count-of-total": "{{count}} von {{total}}",
+        "difficulty": "Schwierigkeit",
+        "get-an-idea": "Lass dich von deinen Rezepten inspirieren",
+        "ingredient-name": "Zutatenname",
+        "last-cooked": "Zuletzt gekocht",
+        "not-sure": "Keine Idee, was du kochen sollst?",
+        "prep": "Vorbereitung",
+        "prep-min": "Vorbereitung (Min.)",
+        "recipe-description": "Beschreibung des Rezepts",
+        "search-recipes": "Rezepte suchen",
+        "search-tags": "Tags suchen",
+        "servings": "Portionen",
+        "step-describe": "Beschreibe diesen Schritt",
+        "tag-name": "Tag-Name",
+        "write-it": "Selbst schreiben"
     },
     "toast": {
         "created-success": "Rezept wurde erfolgreich erstellt",

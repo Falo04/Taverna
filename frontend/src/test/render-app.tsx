@@ -1,7 +1,13 @@
 import type React from "react";
 import { render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRouteWithContext, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+    createMemoryHistory,
+    type AnyRoute,
+    createRootRouteWithContext,
+    createRouter,
+    RouterProvider,
+} from "@tanstack/react-router";
 import i18next from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { getGetMeQueryKey, type SimpleUser } from "@/api/generated/endpoints.ts";
@@ -22,15 +28,17 @@ export const TEST_ACCOUNT: SimpleUser = {
 };
 
 /**
- * Render `ui` as the only page of a router, logged in as {@link TEST_ACCOUNT}, with every English namespace
+ * Render a route tree, logged in as {@link TEST_ACCOUNT}, with every English namespace
  *
- * @param ui what every path of the router shows
+ * Nothing that is already cached is loaded again until it is invalidated.
+ *
+ * @param routeTree the routes of the router
  * @param path where the router starts
  * @param theme the theme in the router context, by default one on a detached root element
  * @returns the router (to inspect the location), the query client (to inspect the cache) and the i18n instance
  */
-export function renderApp(ui: React.ReactNode, path: string = "/", theme?: ThemeController) {
-    const queryClient = new QueryClient();
+export function renderRouteTree(routeTree: AnyRoute, path: string, theme?: ThemeController) {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     queryClient.setQueryData(getGetMeQueryKey(), TEST_ACCOUNT);
 
     const i18n = i18next.createInstance();
@@ -42,7 +50,7 @@ export function renderApp(ui: React.ReactNode, path: string = "/", theme?: Theme
     });
 
     const router = createRouter({
-        routeTree: createRootRouteWithContext<RouterContext>()({ component: () => ui }),
+        routeTree,
         context: {
             queryClient,
             theme:
@@ -65,4 +73,15 @@ export function renderApp(ui: React.ReactNode, path: string = "/", theme?: Theme
     );
 
     return { router, queryClient, i18n };
+}
+
+/**
+ * Render `ui` as the only page of a router, see {@link renderRouteTree}
+ *
+ * @param ui what every path of the router shows
+ * @param path where the router starts
+ * @param theme the theme in the router context
+ */
+export function renderApp(ui: React.ReactNode, path: string = "/", theme?: ThemeController) {
+    return renderRouteTree(createRootRouteWithContext<RouterContext>()({ component: () => ui }), path, theme);
 }

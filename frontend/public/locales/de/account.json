@@ -1,0 +1,25 @@
+{
+    "button": {
+        "edit": "Bearbeiten",
+        "sign-out": "Abmelden"
+    },
+    "heading": {
+        "appearance": "Darstellung",
+        "language": "Sprache",
+        "preferences": "Einstellungen",
+        "sign-in": "Anmeldung",
+        "title": "Konto"
+    },
+    "label": {
+        "connected": "Verbunden",
+        "dark": "Dunkel",
+        "deutsch": "Deutsch",
+        "english": "English",
+        "light": "Hell",
+        "password": "Passwort",
+        "single-sign-on": "Single Sign-on",
+        "system": "System",
+        "text-size": "Schriftgröße",
+        "text-size-default": "Standard"
+    }
+}

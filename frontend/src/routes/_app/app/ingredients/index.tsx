@@ -1,183 +1,137 @@
 import { createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useForm } from "@tanstack/react-form";
-import { ErrorMessage, Text } from "@/components/ui/text.tsx";
+import { CarrotIcon, SearchIcon } from "lucide-react";
+import { useGetAllIngredients, useGetAllRecipes } from "@/api/generated/endpoints.ts";
 import HeadingLayout from "@/components/layouts/heading-layout.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
-import { Button } from "@/components/ui/button.tsx";
-import { Badge } from "@/components/ui/badge.tsx";
-import { CarrotIcon, CheckIcon, SearchIcon, X } from "lucide-react";
-import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
-    CommandSeparator,
-} from "@/components/ui/command.tsx";
-import { useGetAllIngredients } from "@/api/generated/endpoints";
-import type { SimpleIngredient } from "@/api/generated/endpoints";
-import { Form } from "@/components/ui/form.tsx";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion.tsx";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
+import { Input } from "@/components/ui/input.tsx";
+import { Text } from "@/components/ui/text.tsx";
+import { filterRecipes, NO_FILTER } from "@/utils/recipe-filter.ts";
 
-export type IngredientsSearchOverviewProps = object;
-
-/** The ingredients page, where ingredients are picked to search recipes by */
-export default function IngredientsSearchOverview() {
-    const [t] = useTranslation("ingredients");
+/**
+ * The Ingredients page: every ingredient in collapsible A-Z sections with how many recipes use it, narrowed by a
+ * search that opens every section again
+ */
+function IngredientsPage() {
+    const [t, i18n] = useTranslation("ingredient");
     const [tg] = useTranslation();
 
     const { data: ingredients = [] } = useGetAllIngredients({ query: { select: (res) => res.list } });
+    const { data: recipes = [] } = useGetAllRecipes({ query: { select: (res) => res.list } });
+    const [search, setSearch] = React.useState("");
+    const [closedLetters, setClosedLetters] = React.useState<Array<string>>([]);
 
-    const [open, setOpen] = React.useState(false);
-
-    const form = useForm({
-        defaultValues: {
-            search: [] as Array<SimpleIngredient>,
-        },
-        validators: {
-            onSubmitAsync: async ({ value }) => {
-                if (value.search.length === 0) {
-                    return {
-                        fields: {
-                            search: t("error.search-empty"),
-                        },
-                    };
-                }
-            },
-        },
-    });
+    const recipeCounts = filterRecipes(recipes, NO_FILTER).ingredientCounts;
+    const query = search.trim().toLowerCase();
+    const grouped = new Map<string, typeof ingredients>();
+    for (const ingredient of [...ingredients]
+        .filter((ingredient) => ingredient.name.toLowerCase().includes(query))
+        .sort((a, b) => a.name.localeCompare(b.name, i18n.language))) {
+        const first = ingredient.name.normalize("NFD").charAt(0).toUpperCase();
+        const letter = /[A-Z]/.test(first) ? first : "#";
+        grouped.set(letter, [...(grouped.get(letter) ?? []), ingredient]);
+    }
+    const sections = [...grouped];
 
     return (
         <HeadingLayout
-            heading={t("heading.overview-title")}
-            description={t("heading.overview-description")}
-            breadcrumbs={[{ label: tg("menu.ingredients") }]}
+            breadcrumbs={[{ label: tg("label.ingredients") }]}
+            heading={tg("label.ingredients")}
+            className={"mx-auto max-w-2xl"}
+            headingChildren={
+                <span className={"text-muted-foreground text-[13px] tabular-nums"}>
+                    {t("label.total", { count: ingredients.length })}
+                </span>
+            }
         >
-            <Form onSubmit={form.handleSubmit} className="flex flex-col gap-0">
-                <form.Field name="search">
-                    {(fieldApi) => {
-                        const selected = fieldApi.state.value;
-                        const available = ingredients.filter((i) => !selected.some((s) => s.uuid === i.uuid));
-
-                        return (
-                            <div className="flex flex-col gap-3">
-                                <div className="flex flex-wrap items-end gap-3">
-                                    <div className="flex flex-col gap-1.5">
-                                        <label className="text-sm font-medium">{t("heading.all-ingredients")}</label>
-                                        <Popover open={open} onOpenChange={setOpen}>
-                                            <PopoverTrigger
-                                                render={
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        role="combobox"
-                                                        aria-expanded={open}
-                                                    />
-                                                }
-                                            >
-                                                <CarrotIcon className="size-4" />
-                                                {t("button.select")}
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-72 p-0">
-                                                <Command>
-                                                    <CommandInput placeholder={t("button.select")} />
-                                                    <CommandList>
-                                                        <CommandEmpty>{t("label.ingredients-empty")}</CommandEmpty>
-                                                        {selected.length > 0 && (
-                                                            <CommandGroup heading={t("heading.search-selected")}>
-                                                                {selected.map((item, index) => (
-                                                                    <CommandItem
-                                                                        key={item.uuid}
-                                                                        value={item.name}
-                                                                        onSelect={() => fieldApi.removeValue(index)}
-                                                                    >
-                                                                        <CheckIcon className="size-4 shrink-0 text-green-500" />
-                                                                        {item.name}
-                                                                    </CommandItem>
-                                                                ))}
-                                                            </CommandGroup>
-                                                        )}
-                                                        {selected.length > 0 && available.length > 0 && (
-                                                            <CommandSeparator />
-                                                        )}
-                                                        {available.length > 0 && (
-                                                            <CommandGroup heading={t("heading.all-ingredients")}>
-                                                                {available.map((item) => (
-                                                                    <CommandItem
-                                                                        key={item.uuid}
-                                                                        value={item.name}
-                                                                        onSelect={() => {
-                                                                            fieldApi.pushValue(item);
-                                                                        }}
-                                                                    >
-                                                                        {item.name}
-                                                                    </CommandItem>
-                                                                ))}
-                                                            </CommandGroup>
-                                                        )}
-                                                    </CommandList>
-                                                </Command>
-                                            </PopoverContent>
-                                        </Popover>
-                                    </div>
-
-                                    {/* TODO: needs the recipes' ingredients in the recipe list to filter them here */}
-                                    <Button type="submit" disabled>
-                                        <SearchIcon className="size-4" />
-                                        {t("tooltip.filter")}
-                                    </Button>
-                                </div>
-
-                                {selected.length > 0 && (
-                                    <div className="flex flex-wrap gap-2">
-                                        {selected.map((item, index) => (
-                                            <Badge key={item.uuid} variant="secondary">
-                                                {item.name}
-                                                <button
-                                                    type="button"
-                                                    className="hover:opacity-70"
-                                                    onClick={() => fieldApi.removeValue(index)}
+            {ingredients.length === 0 ? (
+                <Empty className={"border"}>
+                    <EmptyHeader>
+                        <EmptyMedia variant={"icon"}>
+                            <CarrotIcon />
+                        </EmptyMedia>
+                        <EmptyTitle>{t("heading.no-ingredients")}</EmptyTitle>
+                        <EmptyDescription>{t("description.no-ingredients")}</EmptyDescription>
+                    </EmptyHeader>
+                </Empty>
+            ) : (
+                <div className={"flex flex-col gap-4"}>
+                    <div className={"relative"}>
+                        <SearchIcon
+                            className={
+                                "text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                            }
+                        />
+                        <Input
+                            type={"search"}
+                            value={search}
+                            placeholder={t("label.search")}
+                            aria-label={t("label.search")}
+                            className={"h-10 rounded-full ps-9"}
+                            onChange={(event) => {
+                                setSearch(event.target.value);
+                                setClosedLetters([]);
+                            }}
+                        />
+                    </div>
+                    {sections.length === 0 ? (
+                        <Text className={"py-8 text-center"}>{tg("label.nothing-found")}</Text>
+                    ) : (
+                        <Accordion
+                            multiple
+                            value={sections
+                                .map(([letter]) => letter)
+                                .filter((letter) => !closedLetters.includes(letter))}
+                            onValueChange={(open) =>
+                                setClosedLetters(
+                                    sections.map(([letter]) => letter).filter((letter) => !open.includes(letter)),
+                                )
+                            }
+                            className={"gap-4"}
+                        >
+                            {sections.map(([letter, entries]) => (
+                                <AccordionItem key={letter} value={letter} className={"not-last:border-b-0"}>
+                                    <AccordionTrigger
+                                        aria-label={letter}
+                                        className={
+                                            "text-muted-foreground hover:text-foreground px-1 py-1 text-[13px] tabular-nums hover:no-underline"
+                                        }
+                                    >
+                                        {letter}
+                                    </AccordionTrigger>
+                                    <AccordionContent className={"pt-1 pb-0"}>
+                                        <ul className={"bg-card divide-y overflow-hidden rounded-2xl border"}>
+                                            {entries.map((ingredient) => (
+                                                <li
+                                                    key={ingredient.uuid}
+                                                    className={"flex min-h-12 items-center gap-3 px-4 text-base"}
                                                 >
-                                                    <X className="size-3" />
-                                                </button>
-                                            </Badge>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {fieldApi.state.meta.errors.map((err) => (
-                                    <ErrorMessage key={err}>{err}</ErrorMessage>
-                                ))}
-                            </div>
-                        );
-                    }}
-                </form.Field>
-
-                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border py-12 text-center">
-                    <CarrotIcon className="text-muted-foreground size-10" />
-                    <Text>{t("heading.overview-description")}</Text>
+                                                    <span className={"min-w-0 flex-1 truncate"}>{ingredient.name}</span>
+                                                    <span
+                                                        className={
+                                                            "text-muted-foreground shrink-0 text-[13px] tabular-nums"
+                                                        }
+                                                    >
+                                                        {t("label.recipe-count", {
+                                                            count: recipeCounts.get(ingredient.uuid) ?? 0,
+                                                        })}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))}
+                        </Accordion>
+                    )}
                 </div>
-            </Form>
+            )}
         </HeadingLayout>
     );
 }
 
-type RecipeByIngredientsSearchProps = {
-    page: number;
-    search: string;
-};
-
 export const Route = createFileRoute("/_app/app/ingredients/")({
-    component: IngredientsSearchOverview,
-    validateSearch: (search: Record<string, unknown>): RecipeByIngredientsSearchProps => {
-        const page = Number(search?.page ?? 1);
-
-        return {
-            page: page <= 0 ? 1 : page,
-            search: (search.search as string) || "",
-        };
-    },
-    loaderDeps: ({ search: { page, search } }) => ({ page, search }),
+    component: IngredientsPage,
 });

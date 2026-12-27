@@ -1,54 +1,54 @@
 {
     "accessibility": {
         "actions": "Actions",
+        "back": "Back",
+        "description": "Description",
+        "main-navigation": "Main navigation",
         "open-menu": "Open menu",
         "remove": "Remove"
     },
     "button": {
-        "close": "Close"
-    },
-    "empty": {
-        "none": "None"
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "delete-confirm": "Delete for good?",
+        "new-recipe": "New recipe",
+        "save": "Save",
+        "theme-dark": "Use dark theme",
+        "theme-light": "Use light theme",
+        "theme-system": "Follow the system theme"
     },
     "error": {
         "stepper-message": "Error, please provide correct information"
     },
+    "heading": {
+        "commands": "Commands",
+        "library": "Library",
+        "pages": "Pages"
+    },
     "label": {
-        "appearance": "Select Appearance",
+        "account": "Account",
         "color": "Color",
-        "dark": "Dark Mode",
-        "de": "\ud83c\udde9\ud83c\uddea German",
-        "description": "Description",
-        "en": "\ud83c\uddfa\ud83c\uddf8 English",
-        "language": "Select Language",
-        "light": "Light Mode",
+        "coming-later": "Coming later",
+        "ingredients": "Ingredients",
+        "meal-plan": "Meal plan",
         "name": "Name",
         "next": "Next Page",
+        "none": "None",
+        "nothing-found": "Nothing found",
         "prev": "Previous Page",
-        "steps": "Step"
+        "quick-search": "Search or jump to",
+        "shopping-list": "Shopping list",
+        "what-to-cook": "What to cook"
     },
     "menu": {
-        "app-title": "Recipe App",
-        "dashboard": "Dashboard",
-        "ingredients": "Ingredients",
-        "personal-label": "Personal",
+        "app-title": "Taverna",
         "recipes": "Recipes",
-        "settings": "Settings",
-        "tags": "Tags",
-        "tool-label": "Tables"
-    },
-    "sr-only": {
-        "breadcrumb-menu": "Breadcrumb Menu"
+        "tags": "Tags"
     },
     "table": {
-        "color": "Color",
         "description": "Description",
         "name": "Name",
         "no-result": "Looks empty...",
         "tags": "Tags"
-    },
-    "toast": {
-        "general-error": "Something went wrong...",
-        "loading": "Loading..."
     }
 }
