@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_app/app/recipes/create")({
         search: { variant?: unknown; scenario?: unknown } & SearchSchemaInput,
     ): { variant: Variant; scenario: Scenario } => ({
         variant: String(search.variant) in VARIANTS ? (search.variant as Variant) : "A",
-        scenario: String(search.scenario) in SCENARIOS ? (search.scenario as Scenario) : "typical",
+        scenario: String(search.scenario) in SCENARIOS ? (search.scenario as Scenario) : "start",
     }),
     component: CreateRecipe,
 });

@@ -33,6 +33,7 @@ export const UNITS = [
 ];
 
 export const SCENARIOS = {
+    start: "Nothing yet (try the import yourself)",
     typical: "Typical page (1 line to check)",
     messy: "Messy page (many problems)",
     clean: "Clean page (nothing to check)",
@@ -116,7 +117,7 @@ function imported(scenario: Scenario): Draft {
             row("500", "Gram", "beef mince", "500g beef mince"),
             row("1", "", "large onion, chopped", "1 large onion, chopped"),
             row("2", "Clove", "garlic, crushed", "2 cloves garlic, crushed"),
-            scenario === "typical"
+            scenario !== "clean"
                 ? row("2", "", "400g tins plum tomatoes", "2 x 400g tins plum tomatoes", true)
                 : row("2", "Can", "plum tomatoes", "2 tins plum tomatoes"),
             row("150", "Milliliter", "red wine", "150ml red wine"),
@@ -127,11 +128,14 @@ function imported(scenario: Scenario): Draft {
     };
 }
 
+/** Whether the scenario shows a finished import from the start */
+export const isImported = (scenario: Scenario) => scenario !== "start" && !(scenario in ERRORS);
+
 /** The form state plus a fake import that answers after a short wait */
 export function useDraft(scenario: Scenario) {
-    const [draft, setDraft] = React.useState(emptyDraft);
-    const [url, setUrl] = React.useState("");
-    const [error, setError] = React.useState<string | null>(null);
+    const [draft, setDraft] = React.useState(() => (isImported(scenario) ? imported(scenario) : emptyDraft()));
+    const [url, setUrl] = React.useState(scenario === "start" ? "" : "https://www.example.com/recipe");
+    const [error, setError] = React.useState<string | null>(ERRORS[scenario] ?? null);
     const [loading, setLoading] = React.useState(false);
     const patch = (next: Partial<Draft>) => setDraft((old) => ({ ...old, ...next }));
     const patchRow = (id: number, next: Partial<Row>) =>

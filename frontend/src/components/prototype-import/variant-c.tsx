@@ -9,13 +9,13 @@ import { Input } from "@/components/ui/input.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import { ErrorMessage, Text } from "@/components/ui/text.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
-import { emptyRow, emptyStep, findIssues, type Issue, type Scenario, useDraft } from "./draft.ts";
+import { emptyRow, emptyStep, findIssues, type Issue, isImported, type Scenario, useDraft } from "./draft.ts";
 import { RowInputs } from "./parts.tsx";
 
 export function VariantC(props: { scenario: Scenario }) {
     const state = useDraft(props.scenario);
     const { draft, patch } = state;
-    const [started, setStarted] = React.useState(false);
+    const [started, setStarted] = React.useState(isImported(props.scenario));
     const [editing, setEditing] = React.useState(false);
     const [todo, setTodo] = React.useState<Array<Issue>>([]);
     const [done, setDone] = React.useState<Array<string>>([]);

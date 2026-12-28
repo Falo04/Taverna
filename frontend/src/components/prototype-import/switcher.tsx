@@ -44,7 +44,7 @@ export function PrototypeSwitcher() {
                 </button>
             </div>
             <label className={"flex items-center gap-1"}>
-                Import gives:
+                Show:
                 <select
                     value={search.scenario}
                     onChange={(e) => go({ scenario: e.target.value as Scenario })}

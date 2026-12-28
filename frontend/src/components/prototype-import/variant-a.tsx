@@ -11,13 +11,13 @@ import { ErrorMessage, Text } from "@/components/ui/text.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { cn } from "@/utils/utils.ts";
-import { emptyRow, emptyStep, findIssues, type Scenario, useDraft } from "./draft.ts";
+import { ERRORS, emptyRow, emptyStep, findIssues, type Scenario, useDraft } from "./draft.ts";
 import { RowInputs } from "./parts.tsx";
 
 export function VariantA(props: { scenario: Scenario }) {
     const state = useDraft(props.scenario);
     const { draft, patch } = state;
-    const [tab, setTab] = React.useState("write");
+    const [tab, setTab] = React.useState(props.scenario in ERRORS ? "import" : "write");
     const issues = findIssues(draft);
     const has = (id: string) => issues.some((issue) => issue.id === id);
     const toCheck = draft.rows.filter((r) => r.uncertain).length;
