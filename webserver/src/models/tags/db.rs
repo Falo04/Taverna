@@ -22,6 +22,4 @@ pub struct TagModel {
 
 custom_db_enum!(
     enum: TagColors,
-    variants: [Red, Orange, Amber, Yellow, Lime, Green, Emerald, Teal, Cyan, Sky, Blue, Indigo, Violet, Purple, Fuchsia, Pink, Rose, Zinc],
-    decoder: TagColorsDecoder
-);
+    variants: [Red, Orange, Amber, Yellow, Lime, Green, Emerald, Teal, Cyan, Sky, Blue, Indigo, Violet, Purple, Fuchsia, Pink, Rose, Zinc]);

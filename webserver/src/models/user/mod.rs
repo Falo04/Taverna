@@ -53,14 +53,14 @@ const SESSION_KEY: &str = "current_account";
 impl User {
     /// Marks this user as logged in by storing its UUID in the session.
     #[instrument(name = "User::set_logged_in", skip(self))]
-    pub async fn set_logged_in(&self, session: &Session) -> Result<(), session::Error> {
+    pub async fn set_logged_in(&self, session: &Session) -> Result<(), session::session::Error> {
         session.insert(SESSION_KEY, self.uuid).await?;
         Ok(())
     }
 
     /// Clears the login state by removing the user UUID from the session.
     #[instrument(name = "User::unset_logged_in")]
-    pub async fn unset_logged_in(session: Session) -> Result<(), session::Error> {
+    pub async fn unset_logged_in(session: Session) -> Result<(), session::session::Error> {
         if let Some(_account_uuid) = session.remove::<Uuid>(SESSION_KEY).await? {
             if let Some(session_id) = session.id() {
                 WebsocketManager::global().close_session(session_id);

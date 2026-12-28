@@ -135,6 +135,5 @@ pub struct RecipeIngredientModel {
 
 custom_db_enum!(
     enum: Units,
-    variants: [Cup, Gram, Kilogram, Liter, Milliliter, Tablespoon, Teaspoon, Piece],
-    decoder: UnitsDecoder
+    variants: [Cup, Gram, Kilogram, Liter, Milliliter, Tablespoon, Teaspoon, Piece]
 );

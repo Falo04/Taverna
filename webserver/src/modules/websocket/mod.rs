@@ -5,7 +5,7 @@ use futures_util::future::join_all;
 use galvyn::core::InitError;
 use galvyn::core::Module;
 use galvyn::core::PreInitError;
-use galvyn::core::session::Id;
+use galvyn::core::session::session::Id;
 use tokio::sync::mpsc::Sender;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::mpsc::UnboundedSender;
