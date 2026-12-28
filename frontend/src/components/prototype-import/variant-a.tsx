@@ -1,6 +1,7 @@
 // PROTOTYPE, throwaway. A: the tabs that are already on the page; marks sit in the row they belong to.
 import React from "react";
 import { CheckIcon, Link2Icon, PenLineIcon, PlusIcon, TriangleAlertIcon, UsersIcon } from "lucide-react";
+import { toast } from "sonner";
 import HeadingLayout from "@/components/layouts/heading-layout.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
@@ -22,6 +23,12 @@ export function VariantA(props: { scenario: Scenario }) {
     const issues = findIssues(draft);
     const has = (id: string) => issues.some((issue) => issue.id === id);
     const toCheck = draft.rows.filter((r) => r.uncertain).length;
+    const blocked = issues.some((i) => i.blocking);
+    const [confirmSave, setConfirmSave] = React.useState(false);
+    const save = () => {
+        setConfirmSave(false);
+        toast.success("Prototype: the recipe would be saved now");
+    };
 
     return (
         <HeadingLayout
@@ -242,14 +249,33 @@ export function VariantA(props: { scenario: Scenario }) {
                         </Button>
                     </section>
 
-                    <div className={"mt-4 flex items-center justify-between"}>
-                        <Button variant={"ghost"} size={"lg"}>
-                            Cancel
-                        </Button>
-                        <Button size={"lg"} className={"px-4"} disabled={issues.some((i) => i.blocking)}>
-                            Save
-                        </Button>
-                    </div>
+                    {confirmSave && toCheck > 0 ? (
+                        <div className={"mt-4 flex flex-wrap items-center justify-end gap-2"}>
+                            <span className={"flex-1 text-sm text-nowrap text-amber-700 dark:text-amber-400"}>
+                                {toCheck} {toCheck === 1 ? "line still needs" : "lines still need"} a look
+                            </span>
+                            <Button variant={"ghost"} size={"lg"} onClick={() => setConfirmSave(false)}>
+                                Keep checking
+                            </Button>
+                            <Button size={"lg"} className={"px-4"} disabled={blocked} onClick={save}>
+                                Save anyway?
+                            </Button>
+                        </div>
+                    ) : (
+                        <div className={"mt-4 flex items-center justify-between"}>
+                            <Button variant={"ghost"} size={"lg"}>
+                                Cancel
+                            </Button>
+                            <Button
+                                size={"lg"}
+                                className={"px-4"}
+                                disabled={blocked}
+                                onClick={() => (toCheck > 0 ? setConfirmSave(true) : save())}
+                            >
+                                Save
+                            </Button>
+                        </div>
+                    )}
                 </>
             )}
         </HeadingLayout>
