@@ -26,6 +26,7 @@ import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Heading, Subheading } from "@/components/ui/heading.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import { Text } from "@/components/ui/text.tsx";
+import { formatAmount, UNIT_LABEL_KEY } from "@/utils/amount.ts";
 import { TAG_DOT } from "@/utils/tag-dot.ts";
 import { cn } from "@/utils/utils.ts";
 
@@ -35,7 +36,7 @@ import { cn } from "@/utils/utils.ts";
  * greyed out. An unknown recipe leads back to the recipe list.
  */
 function RecipeDetail() {
-    const [t] = useTranslation("recipe");
+    const [t, i18n] = useTranslation("recipe");
     const [tg] = useTranslation();
     const navigate = useNavigate();
     const { recipeId } = Route.useParams();
@@ -254,14 +255,23 @@ function RecipeDetail() {
                                             />
                                         </GreyedOut>
                                         <span className={"flex-1"}>{ingredient.name}</span>
-                                        <span className={"text-[14px] tabular-nums"}>
-                                            {ingredient.amount}
-                                            <span
-                                                className={"text-muted-foreground ml-1 inline-block w-20 text-[13px]"}
-                                            >
-                                                {` ${ingredient.unit}`}
+                                        {ingredient.amount != null && (
+                                            <span className={"text-[14px] tabular-nums"}>
+                                                {formatAmount(
+                                                    ingredient.amount,
+                                                    ingredient.upper_amount,
+                                                    i18n.language,
+                                                )}
+                                                <span
+                                                    className={
+                                                        "text-muted-foreground ml-1 inline-block w-20 text-[13px]"
+                                                    }
+                                                >
+                                                    {ingredient.unit &&
+                                                        ` ${t(UNIT_LABEL_KEY[ingredient.unit], { count: ingredient.upper_amount ?? ingredient.amount })}`}
+                                                </span>
                                             </span>
-                                        </span>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

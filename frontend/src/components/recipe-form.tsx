@@ -25,6 +25,7 @@ import { Toggle } from "@/components/ui/toggle.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import { ErrorMessage } from "@/components/ui/text.tsx";
+import { formatAmount, parseAmount, UNIT_LABEL_KEY } from "@/utils/amount.ts";
 import { TAG_DOT } from "@/utils/tag-dot.ts";
 import { cn } from "@/utils/utils.ts";
 import { useForm } from "@tanstack/react-form";
@@ -49,7 +50,7 @@ export type RecipeFormProps = {
  * Save and Cancel at the bottom
  */
 export function RecipeForm(props: RecipeFormProps) {
-    const [t] = useTranslation("recipe");
+    const [t, i18n] = useTranslation("recipe");
     const [tg] = useTranslation();
 
     const { data: tags } = useGetAllTags();
@@ -66,7 +67,10 @@ export function RecipeForm(props: RecipeFormProps) {
         defaultValues: {
             name: props.formData?.name ?? "",
             description: props.formData?.description ?? "",
-            ingredients: props.formData?.ingredients ?? [{ name: "", amount: 0, unit: Units.Gram }],
+            ingredients: (props.formData?.ingredients ?? [EMPTY_INGREDIENT]).map((ingredient): IngredientRow => ({
+                ...ingredient,
+                amountText: formatAmount(ingredient.amount, ingredient.upper_amount, i18n.language),
+            })),
             steps: props.formData?.steps ?? [{ index: 0, step: "" }],
             tags: props.formData?.tags ?? [],
         },
@@ -77,7 +81,15 @@ export function RecipeForm(props: RecipeFormProps) {
                     tags: value.tags.map((tag) => tag.uuid),
                     name: value.name,
                     description: value.description,
-                    ingredients: value.ingredients.filter((ingredient) => !isEmptyIngredient(ingredient)),
+                    ingredients: value.ingredients
+                        .filter((ingredient) => !isEmptyIngredient(ingredient))
+                        .map((ingredient) => ({
+                            uuid: ingredient.uuid,
+                            name: ingredient.name,
+                            amount: ingredient.amount ?? null,
+                            upper_amount: ingredient.upper_amount ?? null,
+                            unit: ingredient.unit ?? null,
+                        })),
                     steps: value.steps.map((s, idx) => ({ uuid: s.uuid, index: idx, step: s.step })),
                 };
 
@@ -368,7 +380,11 @@ export function RecipeForm(props: RecipeFormProps) {
                                     <Card className={"gap-0 divide-y rounded-2xl py-0 shadow-sm"}>
                                         {ingredients.state.value.map((_, index) => (
                                             <div key={index} className={"flex flex-col px-2 py-1"}>
-                                                <div className={"flex items-center gap-1"}>
+                                                <div
+                                                    className={
+                                                        "grid grid-cols-[auto_1fr_auto] items-center gap-1 sm:grid-cols-[1fr_auto_auto_auto]"
+                                                    }
+                                                >
                                                     <form.Field
                                                         name={`ingredients[${index}].name`}
                                                         validators={{
@@ -399,39 +415,51 @@ export function RecipeForm(props: RecipeFormProps) {
                                                                 aria-label={t("label.ingredient-name")}
                                                                 aria-invalid={f.state.meta.errors.length > 0}
                                                                 className={
-                                                                    "h-9 flex-1 border-transparent px-2 dark:bg-transparent"
+                                                                    "col-span-2 h-9 border-transparent px-2 sm:col-span-1 dark:bg-transparent"
                                                                 }
                                                             />
                                                         )}
                                                     </form.Field>
                                                     <form.Field
-                                                        name={`ingredients[${index}].amount`}
+                                                        name={`ingredients[${index}].amountText`}
                                                         validators={{
+                                                            onBlur: ({ value }) =>
+                                                                parseAmount(value)
+                                                                    ? undefined
+                                                                    : t("error.ingre-amount-invalid"),
                                                             onSubmit: ({ value, fieldApi }) =>
-                                                                !value &&
-                                                                !isEmptyIngredient(
-                                                                    fieldApi.form.getFieldValue(
-                                                                        `ingredients[${index}]`,
-                                                                    ),
+                                                                parseAmount(value)?.amount === null &&
+                                                                fieldApi.form.getFieldValue(
+                                                                    `ingredients[${index}].unit`,
                                                                 )
-                                                                    ? t("error.ingre-amount")
+                                                                    ? t("error.ingre-amount-for-unit")
                                                                     : undefined,
                                                         }}
                                                     >
                                                         {(f) => (
                                                             <Input
-                                                                inputMode={"numeric"}
-                                                                value={f.state.value || ""}
-                                                                onChange={(e) =>
-                                                                    f.handleChange(
-                                                                        Number.parseInt(e.target.value, 10) || 0,
-                                                                    )
-                                                                }
+                                                                value={f.state.value}
+                                                                onChange={(e) => {
+                                                                    f.handleChange(e.target.value);
+                                                                    const parsed = parseAmount(e.target.value);
+                                                                    if (!parsed) return;
+                                                                    form.setFieldValue(
+                                                                        `ingredients[${index}].amount`,
+                                                                        parsed.amount,
+                                                                    );
+                                                                    form.setFieldValue(
+                                                                        `ingredients[${index}].upper_amount`,
+                                                                        parsed.upperAmount,
+                                                                    );
+                                                                    // Clears the error of an earlier blur
+                                                                    void f.validate("blur");
+                                                                }}
+                                                                onBlur={f.handleBlur}
                                                                 placeholder={t("label.amount")}
                                                                 aria-label={t("label.amount")}
                                                                 aria-invalid={f.state.meta.errors.length > 0}
                                                                 className={
-                                                                    "h-9 w-20 border-transparent px-2 text-right tabular-nums dark:bg-transparent"
+                                                                    "col-start-1 h-9 w-20 border-transparent px-2 text-right tabular-nums sm:col-start-auto dark:bg-transparent"
                                                                 }
                                                             />
                                                         )}
@@ -441,18 +469,36 @@ export function RecipeForm(props: RecipeFormProps) {
                                                             <NativeSelect
                                                                 value={f.state.value ?? ""}
                                                                 onChange={(e) =>
-                                                                    f.handleChange(e.target.value as Units)
+                                                                    f.handleChange(
+                                                                        e.target.value === ""
+                                                                            ? null
+                                                                            : (e.target.value as Units),
+                                                                    )
                                                                 }
                                                                 aria-label={t("accessibility.unit")}
-                                                                className={
-                                                                    "w-32 border-transparent px-2 shadow-none dark:bg-transparent"
-                                                                }
+                                                                className={cn(
+                                                                    "w-32 border-transparent px-2 shadow-none dark:bg-transparent",
+                                                                    !f.state.value && "text-muted-foreground",
+                                                                )}
                                                             >
-                                                                {Object.values(Units).map((unit) => (
-                                                                    <NativeSelectOption key={unit} value={unit}>
-                                                                        {unit}
-                                                                    </NativeSelectOption>
-                                                                ))}
+                                                                <NativeSelectOption value={""}>
+                                                                    {t("label.unit")}
+                                                                </NativeSelectOption>
+                                                                <form.Subscribe
+                                                                    selector={(state) =>
+                                                                        state.values.ingredients[index]?.upper_amount ??
+                                                                        state.values.ingredients[index]?.amount ??
+                                                                        1
+                                                                    }
+                                                                >
+                                                                    {(count) =>
+                                                                        Object.values(Units).map((unit) => (
+                                                                            <NativeSelectOption key={unit} value={unit}>
+                                                                                {t(UNIT_LABEL_KEY[unit], { count })}
+                                                                            </NativeSelectOption>
+                                                                        ))
+                                                                    }
+                                                                </form.Subscribe>
                                                             </NativeSelect>
                                                         )}
                                                     </form.Field>
@@ -461,7 +507,9 @@ export function RecipeForm(props: RecipeFormProps) {
                                                         size={"icon"}
                                                         aria-label={t("accessibility.remove-ingredient")}
                                                         onClick={() => ingredients.removeValue(index)}
-                                                        className={"text-muted-foreground rounded-full"}
+                                                        className={
+                                                            "text-muted-foreground col-start-3 row-start-1 rounded-full sm:col-start-auto sm:row-start-auto"
+                                                        }
                                                     >
                                                         <XIcon className={"size-[15px]"} />
                                                     </Button>
@@ -470,8 +518,8 @@ export function RecipeForm(props: RecipeFormProps) {
                                                     selector={(state) => [
                                                         ...(state.fieldMeta[`ingredients[${index}].name`]?.errors ??
                                                             []),
-                                                        ...(state.fieldMeta[`ingredients[${index}].amount`]?.errors ??
-                                                            []),
+                                                        ...(state.fieldMeta[`ingredients[${index}].amountText`]
+                                                            ?.errors ?? []),
                                                     ]}
                                                 >
                                                     {(errors) =>
@@ -490,7 +538,7 @@ export function RecipeForm(props: RecipeFormProps) {
                                     variant={"outline"}
                                     onClick={() => {
                                         focusNext.current = `ingredients[${ingredients.state.value.length}].name`;
-                                        ingredients.pushValue({ name: "", amount: 0, unit: Units.Gram });
+                                        ingredients.pushValue({ ...EMPTY_INGREDIENT, amountText: "" });
                                     }}
                                     className={
                                         "text-muted-foreground h-10 w-full gap-2 rounded-2xl border-dashed bg-transparent text-[13px]"
@@ -618,7 +666,16 @@ function FieldErrors(props: { errors: Array<string | undefined> }) {
     return props.errors.map((err) => err && <ErrorMessage key={err}>{err}</ErrorMessage>);
 }
 
+/** A recipe ingredient in the form: the amount is edited as text and read into `amount` and `upper_amount` */
+type IngredientRow = FullIngredient & {
+    /** The amount as typed, see {@link parseAmount} */
+    amountText: string;
+};
+
+/** A new recipe ingredient row, without amount and unit */
+const EMPTY_INGREDIENT: FullIngredient = { name: "", amount: null, upper_amount: null, unit: null };
+
 /** Whether an ingredient row was left blank, such rows are dropped on save */
-function isEmptyIngredient(ingredient: Pick<FullIngredient, "name" | "amount">) {
-    return ingredient.name.trim().length === 0 && !ingredient.amount;
+function isEmptyIngredient(ingredient: IngredientRow) {
+    return ingredient.name.trim().length === 0 && ingredient.amountText.trim().length === 0 && !ingredient.unit;
 }

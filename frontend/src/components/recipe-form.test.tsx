@@ -103,37 +103,136 @@ describe("RecipeForm", () => {
         expect(screen.getAllByRole("textbox", { name: "Step" })).toHaveLength(1);
     });
 
-    it("takes amounts as whole numbers with the numeric keyboard", async () => {
+    it("starts new rows without a unit and offers every unit of the backend, translated", async () => {
         stubApi([]);
         renderApp(<RecipeForm navigate={() => {}} />);
 
-        const amount = (await screen.findByRole("textbox", { name: "Amount" })) as HTMLInputElement;
-        expect(amount.getAttribute("inputmode")).toBe("numeric");
+        const unit = (await screen.findByRole("combobox", { name: "Unit" })) as HTMLSelectElement;
+        expect(unit.value).toBe("");
+        expect(Array.from(unit.options).map((option) => [option.value, option.text])).toEqual([
+            ["", "Unit"],
+            ["Cup", "cup"],
+            ["Gram", "g"],
+            ["Kilogram", "kg"],
+            ["Liter", "l"],
+            ["Milliliter", "ml"],
+            ["Tablespoon", "tbsp"],
+            ["Teaspoon", "tsp"],
+            ["Pinch", "pinch"],
+            ["Clove", "clove"],
+            ["Can", "can"],
+            ["Pack", "pack"],
+            ["Sprig", "sprig"],
+            ["Stalk", "stalk"],
+            ["Bunch", "bunch"],
+        ]);
 
-        fireEvent.change(amount, { target: { value: "2.5" } });
-        expect(amount.value).toBe("2");
+        fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "2" } });
+        expect(unit.options[1].text).toBe("cups");
     });
 
-    it("offers every unit of the backend", async () => {
-        stubApi([]);
+    it.each([
+        ["", null, null, ""],
+        ["6", 6, null, ""],
+        ["0,5", 0.5, null, "Teaspoon"],
+        ["1 1/2", 1.5, null, "Cup"],
+        ["½", 0.5, null, "Cup"],
+        ["4-5", 4, 5, "Tablespoon"],
+    ])("saves the amount %j as numbers", async (text, amount, upperAmount, unit) => {
+        const fetch = stubApi([], { uuid: "recipe-new" });
+        const navigate = vi.fn();
+        renderApp(<RecipeForm navigate={navigate} />);
+
+        await fillValidRecipe();
+        fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: text } });
+        fireEvent.change(screen.getByRole("combobox", { name: "Unit" }), { target: { value: unit } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-new"));
+        const [, init] = fetch.mock.calls.find(([, init]) => init?.method === "POST")!;
+        expect(JSON.parse(init!.body as string).ingredients).toEqual([
+            { name: "Salt", amount, upper_amount: upperAmount, unit: unit || null },
+        ]);
+    });
+
+    it("marks an amount it can't read and doesn't save", async () => {
+        const fetch = stubApi([]);
         renderApp(<RecipeForm navigate={() => {}} />);
 
-        const unit = await screen.findByRole("combobox", { name: "Unit" });
-        expect(Array.from((unit as HTMLSelectElement).options).map((option) => option.value)).toEqual([
-            "Cup",
-            "Gram",
-            "Kilogram",
-            "Liter",
-            "Milliliter",
-            "Tablespoon",
-            "Teaspoon",
-            "Pinch",
-            "Clove",
-            "Can",
-            "Pack",
-            "Sprig",
-            "Stalk",
-            "Bunch",
+        await fillValidRecipe();
+        const amount = screen.getByRole("textbox", { name: "Amount" });
+        fireEvent.change(amount, { target: { value: "1 " } });
+        expect(screen.queryByText("Enter an amount like 2, 0.5, 1/2 or 2-3")).toBeNull();
+        fireEvent.change(amount, { target: { value: "a bit" } });
+        fireEvent.blur(amount);
+
+        expect(await screen.findByText("Enter an amount like 2, 0.5, 1/2 or 2-3")).toBeTruthy();
+        expect(amount.getAttribute("aria-invalid")).toBe("true");
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false));
+        expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    });
+
+    it("clears the amount error while it is corrected, so Enter saves", async () => {
+        stubApi([], { uuid: "recipe-new" });
+        const navigate = vi.fn();
+        renderApp(<RecipeForm navigate={navigate} />);
+
+        await fillValidRecipe();
+        const amount = screen.getByRole("textbox", { name: "Amount" });
+        fireEvent.change(amount, { target: { value: "a bit" } });
+        fireEvent.blur(amount);
+        expect(await screen.findByText("Enter an amount like 2, 0.5, 1/2 or 2-3")).toBeTruthy();
+
+        fireEvent.change(amount, { target: { value: "2" } });
+        await waitFor(() => expect(screen.queryByText("Enter an amount like 2, 0.5, 1/2 or 2-3")).toBeNull());
+        fireEvent.submit(amount.closest("form")!);
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-new"));
+    });
+
+    it("needs an amount for a unit", async () => {
+        const fetch = stubApi([]);
+        renderApp(<RecipeForm navigate={() => {}} />);
+
+        await fillValidRecipe();
+        fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "" } });
+        fireEvent.change(screen.getByRole("combobox", { name: "Unit" }), { target: { value: "Pinch" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByText("A unit needs an amount")).toBeTruthy();
+        expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    });
+
+    it("sends the stored amount back unchanged when it wasn't touched", async () => {
+        const fetch = stubApi([], {});
+        const navigate = vi.fn();
+        renderApp(
+            <RecipeForm
+                formData={{
+                    ...PASTA,
+                    ingredients: [
+                        { uuid: "ing-1", name: "Flour", amount: 1 / 3, upper_amount: null, unit: "Cup" },
+                        { uuid: "ing-2", name: "Soy sauce", amount: 4, upper_amount: 5, unit: "Tablespoon" },
+                        { uuid: "ing-3", name: "Salt", amount: null, upper_amount: null, unit: null },
+                        { uuid: "ing-4", name: "Yeast", amount: 1.001, upper_amount: 1.004, unit: "Gram" },
+                    ],
+                }}
+                navigate={navigate}
+            />,
+        );
+
+        const amounts = (await screen.findAllByRole("textbox", { name: "Amount" })) as Array<HTMLInputElement>;
+        expect(amounts.map((amount) => amount.value)).toEqual(["0.33", "4–5", "", "1"]);
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-pasta"));
+        const [, init] = fetch.mock.calls.find(([, init]) => init?.method === "PUT")!;
+        expect(JSON.parse(init!.body as string).ingredients).toEqual([
+            { uuid: "ing-1", name: "Flour", amount: 1 / 3, upper_amount: null, unit: "Cup" },
+            { uuid: "ing-2", name: "Soy sauce", amount: 4, upper_amount: 5, unit: "Tablespoon" },
+            { uuid: "ing-3", name: "Salt", amount: null, upper_amount: null, unit: null },
+            { uuid: "ing-4", name: "Yeast", amount: 1.001, upper_amount: 1.004, unit: "Gram" },
         ]);
     });
 
@@ -160,7 +259,7 @@ describe("RecipeForm", () => {
         expect(JSON.parse(init!.body as string)).toMatchObject({
             name: "Pasta",
             description: "Quick dinner",
-            ingredients: [{ name: "Salt", amount: 1, unit: "Gram" }],
+            ingredients: [{ name: "Salt", amount: 1, upper_amount: null, unit: null }],
             steps: [{ index: 0, step: "Cook" }],
             tags: [],
         });

@@ -64,13 +64,34 @@ describe("RecipeDetail", () => {
         expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe(`${PASTA_PATH}/update`);
     });
 
-    it("shows each recipe ingredient as name, amount and unit", async () => {
-        renderRecipe(PASTA);
+    it("shows each recipe ingredient as name, amount and translated unit", async () => {
+        renderRecipe({
+            ...PASTA,
+            ingredients: [
+                { uuid: "a", name: "Spaghetti", amount: 200, unit: "Gram" },
+                { uuid: "b", name: "Garlic", amount: 1, unit: "Clove" },
+                { uuid: "c", name: "Chili flakes", amount: 0.5, unit: "Teaspoon" },
+                { uuid: "d", name: "Soy sauce", amount: 4, upper_amount: 5, unit: "Tablespoon" },
+                { uuid: "e", name: "Tomatoes", amount: 1, upper_amount: 2, unit: "Can" },
+                { uuid: "f", name: "Oranges", amount: 6, upper_amount: null, unit: null },
+                { uuid: "g", name: "Salt", amount: null, upper_amount: null, unit: null },
+                { uuid: "h", name: "Basil", amount: 1 / 3, unit: "Bunch" },
+            ],
+        });
 
         const rows = within(await screen.findByRole("region", { name: "Ingredients" }))
             .getAllByRole("listitem")
             .map((row) => row.textContent);
-        expect(rows).toEqual(["Spaghetti200 Gram", "Garlic3 Clove"]);
+        expect(rows).toEqual([
+            "Spaghetti200 g",
+            "Garlic1 clove",
+            "Chili flakes0.5 tsp",
+            "Soy sauce4–5 tbsp",
+            "Tomatoes1–2 cans",
+            "Oranges6",
+            "Salt",
+            "Basil0.33 bunches",
+        ]);
     });
 
     it("numbers the steps in their order", async () => {
