@@ -250,8 +250,12 @@ export function VariantA(props: { scenario: Scenario }) {
                     </section>
 
                     {confirmSave && toCheck > 0 ? (
-                        <div className={"mt-4 flex flex-wrap items-center justify-end gap-2"}>
-                            <span className={"flex-1 text-sm text-nowrap text-amber-700 dark:text-amber-400"}>
+                        <div key={"confirm"} className={"mt-4 flex flex-wrap items-center justify-end gap-2"}>
+                            <span
+                                className={
+                                    "w-full text-right text-sm text-amber-700 sm:w-auto sm:flex-1 sm:text-left dark:text-amber-400"
+                                }
+                            >
                                 {toCheck} {toCheck === 1 ? "line still needs" : "lines still need"} a look
                             </span>
                             <Button variant={"ghost"} size={"lg"} onClick={() => setConfirmSave(false)}>
@@ -262,7 +266,7 @@ export function VariantA(props: { scenario: Scenario }) {
                             </Button>
                         </div>
                     ) : (
-                        <div className={"mt-4 flex items-center justify-between"}>
+                        <div key={"save"} className={"mt-4 flex items-center justify-between"}>
                             <Button variant={"ghost"} size={"lg"}>
                                 Cancel
                             </Button>
