@@ -17,6 +17,7 @@ use crate::models::ingredients::Ingredient;
 use crate::models::ingredients::db::IngredientModel;
 use crate::models::recipes::RecipeUuid;
 use crate::models::recipes::db::RecipeIngredientModel;
+use crate::utils::amount::Amount;
 
 /// A concrete ingredient entry within a specific recipe.
 ///
@@ -27,9 +28,11 @@ pub struct RecipeIngredient {
     /// The ingredient referenced by this entry.
     pub ingredient: Ingredient,
     /// The quantity of the ingredient used in the recipe.
-    pub amount: i64,
+    pub amount: Option<Amount>,
+    /// This indicates if the ingredient has a range
+    pub upper_amount: Option<Amount>,
     /// The unit of measurement for the quantity.
-    pub unit: Units,
+    pub unit: Option<Units>,
 }
 
 /// Represents different units of measurement.
@@ -48,7 +51,13 @@ pub enum Units {
     Milliliter = 4,
     Tablespoon = 5,
     Teaspoon = 6,
-    Piece = 7,
+    Pinch = 7,
+    Clove,
+    Can,
+    Pack,
+    Sprig,
+    Stalk,
+    Bunch,
 }
 
 impl RecipeIngredient {
@@ -84,6 +93,7 @@ impl RecipeIngredient {
                     ingredient: Ingredient::from(i),
                     amount: ri.amount,
                     unit: ri.unit,
+                    upper_amount: ri.upper_amount,
                 },
             )
         })
@@ -113,6 +123,7 @@ impl RecipeIngredient {
                 ingredient: ForeignModelByField(ingredient.into_inner()),
                 recipe: ForeignModelByField(uuid.into_inner()),
                 amount: i.amount,
+                upper_amount: i.upper_amount,
                 unit: i.unit,
             });
         }
@@ -136,7 +147,9 @@ pub struct RecipeIngredientInsertParams {
     /// Name of the ingredient, it is created if it doesn't exist yet
     pub name: MaxStr<255>,
     /// The quantity of the ingredient
-    pub amount: i64,
+    pub amount: Option<Amount>,
+    /// This indicates if the ingredient has a range
+    pub upper_amount: Option<Amount>,
     /// The unit of measurement for the quantity
-    pub unit: Units,
+    pub unit: Option<Units>,
 }

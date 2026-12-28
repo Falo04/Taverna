@@ -1,0 +1,57 @@
+[Migration]
+Hash = "13558165381201500126"
+Initial = false
+Dependency = 1
+Replaces = []
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "recipe_ingredient"
+
+[Migration.Operations.Field]
+Name = "upper_amount"
+Type = "double_number"
+Annotations = []
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "webserver/src/models/recipes/db.rs"
+Line = 133
+Column = 9
+
+[[Migration.Operations]]
+Type = "DeleteField"
+Model = "recipe_ingredient"
+Name = "amount"
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "recipe_ingredient"
+
+[Migration.Operations.Field]
+Name = "amount"
+Type = "double_number"
+Annotations = []
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "webserver/src/models/recipes/db.rs"
+Line = 130
+Column = 9
+
+[[Migration.Operations]]
+Type = "DeleteField"
+Model = "recipe_ingredient"
+Name = "unit"
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "recipe_ingredient"
+
+[Migration.Operations.Field]
+Name = "unit"
+Type = "text"
+Annotations = []
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "webserver/src/models/recipes/db.rs"
+Line = 136
+Column = 9

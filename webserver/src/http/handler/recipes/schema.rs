@@ -117,4 +117,14 @@ pub struct CreateOrUpdateRecipe {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
 pub struct CreateOrUpdateRecipeErrors {
     pub name_already_exists: bool,
+
+    /// Indexes into `ingredients` whose amount or upper amount is not a positive, finite number
+    pub invalid_amount: Vec<usize>,
+
+    /// Indexes into `ingredients` with an upper amount but no amount,
+    /// or an upper amount that is not larger than the amount
+    pub invalid_range: Vec<usize>,
+
+    /// Indexes into `ingredients` with a unit but no amount
+    pub unit_without_amount: Vec<usize>,
 }

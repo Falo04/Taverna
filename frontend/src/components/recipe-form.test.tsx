@@ -114,7 +114,7 @@ describe("RecipeForm", () => {
         expect(amount.value).toBe("2");
     });
 
-    it("offers the eight units of the backend", async () => {
+    it("offers every unit of the backend", async () => {
         stubApi([]);
         renderApp(<RecipeForm navigate={() => {}} />);
 
@@ -127,7 +127,13 @@ describe("RecipeForm", () => {
             "Milliliter",
             "Tablespoon",
             "Teaspoon",
-            "Piece",
+            "Pinch",
+            "Clove",
+            "Can",
+            "Pack",
+            "Sprig",
+            "Stalk",
+            "Bunch",
         ]);
     });
 

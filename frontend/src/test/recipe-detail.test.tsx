@@ -18,7 +18,7 @@ const PASTA: FullRecipe = {
     tags: [{ uuid: "22222222-2222-2222-2222-222222222222", name: "Quick", color: "Red" }],
     ingredients: [
         { uuid: "a", name: "Spaghetti", amount: 200, unit: "Gram" },
-        { uuid: "b", name: "Tomato", amount: 3, unit: "Piece" },
+        { uuid: "b", name: "Garlic", amount: 3, unit: "Clove" },
     ],
     steps: [
         { uuid: "s2", index: 1, step: "Add the sauce" },
@@ -70,7 +70,7 @@ describe("RecipeDetail", () => {
         const rows = within(await screen.findByRole("region", { name: "Ingredients" }))
             .getAllByRole("listitem")
             .map((row) => row.textContent);
-        expect(rows).toEqual(["Spaghetti200 Gram", "Tomato3 Piece"]);
+        expect(rows).toEqual(["Spaghetti200 Gram", "Garlic3 Clove"]);
     });
 
     it("numbers the steps in their order", async () => {
@@ -106,7 +106,7 @@ describe("RecipeDetail", () => {
         renderRecipe(PASTA);
 
         const ingredients = within(await screen.findByRole("region", { name: "Ingredients" }));
-        for (const name of ["Have Spaghetti", "Have Tomato"]) {
+        for (const name of ["Have Spaghetti", "Have Garlic"]) {
             const checkbox = ingredients.getByRole("checkbox", { name });
             expect(checkbox.getAttribute("aria-disabled")).toBe("true");
             fireEvent.click(checkbox);

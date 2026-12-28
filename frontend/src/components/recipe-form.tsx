@@ -439,7 +439,7 @@ export function RecipeForm(props: RecipeFormProps) {
                                                     <form.Field name={`ingredients[${index}].unit`}>
                                                         {(f) => (
                                                             <NativeSelect
-                                                                value={f.state.value}
+                                                                value={f.state.value ?? ""}
                                                                 onChange={(e) =>
                                                                     f.handleChange(e.target.value as Units)
                                                                 }

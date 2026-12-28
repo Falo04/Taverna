@@ -14,6 +14,7 @@ use crate::models::ingredients::db::IngredientModel;
 use crate::models::recipes::ingredients::Units;
 use crate::models::tags::db::TagModel;
 use crate::models::user::db::UserModel;
+use crate::utils::amount::Amount;
 
 /// Represents a recipe model
 ///
@@ -127,13 +128,16 @@ pub struct RecipeIngredientModel {
     pub ingredient: ForeignModel<IngredientModel>,
 
     /// The quantity of the ingredient.
-    pub amount: i64,
+    pub amount: Option<Amount>,
+
+    /// This indicates if the ingredient has a range
+    pub upper_amount: Option<Amount>,
 
     /// The unit of measurement for the ingredient.
-    pub unit: Units,
+    pub unit: Option<Units>,
 }
 
 custom_db_enum!(
     enum: Units,
-    variants: [Cup, Gram, Kilogram, Liter, Milliliter, Tablespoon, Teaspoon, Piece]
+    variants: [Cup, Gram, Kilogram, Liter, Milliliter, Tablespoon, Teaspoon, Pinch, Clove, Can, Pack, Sprig, Stalk, Bunch]
 );

@@ -29,6 +29,7 @@ use crate::models::recipes::RecipeUuid;
 use crate::models::recipes::ingredients::RecipeIngredientInsertParams;
 use crate::models::recipes::steps::RecipeStepInsertParams;
 use crate::models::user::User;
+use crate::utils::amount::Amount;
 
 /// Retrieves all recipes with their associated tags.
 #[get("/all")]
@@ -83,10 +84,12 @@ pub async fn create_recipe(
     let mut tx = Database::global().start_transaction().await?;
 
     let mut errors = FormErrors::<CreateOrUpdateRecipeErrors>::new();
+    let ingredients = ingredient_params(request.ingredients, &mut errors);
     let Some(name) = RecipeName::new(&mut tx, request.name).await? else {
         errors.name_already_exists = true;
         return errors.fail();
     };
+    errors.check()?;
 
     let recipe = Recipe::create(
         &mut tx,
@@ -94,7 +97,7 @@ pub async fn create_recipe(
             name,
             description: request.description,
             user: user.uuid,
-            ingredients: ingredient_params(request.ingredients),
+            ingredients,
             steps: step_params(request.steps),
             tags: request.tags,
         },
@@ -119,16 +122,18 @@ pub async fn update_recipe(
         .await?
         .ok_or(ApiError::bad_request("Invalid recipe uuid"))?;
 
+    let mut errors = FormErrors::<CreateOrUpdateRecipeErrors>::new();
     let name = if request.name != *recipe.name {
-        let Some(name) = RecipeName::new(&mut tx, request.name).await? else {
-            let mut errors = FormErrors::<CreateOrUpdateRecipeErrors>::new();
+        let name = RecipeName::new(&mut tx, request.name).await?;
+        if name.is_none() {
             errors.name_already_exists = true;
-            return errors.fail();
-        };
-        Some(name)
+        }
+        name
     } else {
         None
     };
+    let ingredients = ingredient_params(request.ingredients, &mut errors);
+    errors.check()?;
 
     recipe
         .update(
@@ -136,7 +141,7 @@ pub async fn update_recipe(
             RecipeUpdateParams {
                 name,
                 description: Some(request.description),
-                ingredients: Some(ingredient_params(request.ingredients)),
+                ingredients: Some(ingredients),
                 steps: Some(step_params(request.steps)),
                 tags: Some(request.tags),
             },
@@ -161,15 +166,40 @@ pub async fn delete_recipe(Path(recipe_uuid): Path<RecipeUuid>) -> ApiResult<()>
     Ok(())
 }
 
-fn ingredient_params(ingredients: Vec<FullIngredient>) -> Vec<RecipeIngredientInsertParams> {
-    ingredients
-        .into_iter()
-        .map(|i| RecipeIngredientInsertParams {
+/// Checks the amounts of the ingredients and reports every invalid one in `errors`
+fn ingredient_params(
+    ingredients: Vec<FullIngredient>,
+    errors: &mut FormErrors<CreateOrUpdateRecipeErrors>,
+) -> Vec<RecipeIngredientInsertParams> {
+    let mut params = Vec::with_capacity(ingredients.len());
+    for (index, i) in ingredients.into_iter().enumerate() {
+        let (Ok(amount), Ok(upper_amount)) = (
+            i.amount.map(Amount::new).transpose(),
+            i.upper_amount.map(Amount::new).transpose(),
+        ) else {
+            errors.invalid_amount.push(index);
+            continue;
+        };
+
+        match (amount, upper_amount) {
+            (None, Some(_)) => errors.invalid_range.push(index),
+            (Some(amount), Some(upper_amount)) if upper_amount <= amount => {
+                errors.invalid_range.push(index)
+            }
+            _ => {}
+        }
+        if amount.is_none() && i.unit.is_some() {
+            errors.unit_without_amount.push(index);
+        }
+
+        params.push(RecipeIngredientInsertParams {
             name: i.name,
-            amount: i.amount,
+            amount,
+            upper_amount,
             unit: i.unit,
-        })
-        .collect()
+        });
+    }
+    params
 }
 
 fn step_params(steps: Vec<Step>) -> Vec<RecipeStepInsertParams> {

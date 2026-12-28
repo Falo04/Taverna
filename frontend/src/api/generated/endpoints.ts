@@ -135,7 +135,13 @@ export const Units = {
   Milliliter: 'Milliliter',
   Tablespoon: 'Tablespoon',
   Teaspoon: 'Teaspoon',
-  Piece: 'Piece',
+  Pinch: 'Pinch',
+  Clove: 'Clove',
+  Can: 'Can',
+  Pack: 'Pack',
+  Sprig: 'Sprig',
+  Stalk: 'Stalk',
+  Bunch: 'Bunch',
 } as const;
 
 /**
@@ -144,12 +150,24 @@ export const Units = {
  * This struct will be used for Response and Request.
  */
 export interface FullIngredient {
-  /** The quantity of the ingredient. */
-  amount: number;
+  /**
+     * The quantity of the ingredient.
+     *
+     * In case of a request it must be a positive, finite number.
+     * @nullable
+     */
+  amount?: number | null;
   /** The name of the ingredient, */
   name: MaxStr255;
   /** The unit of the ingredient. */
-  unit: Units;
+  unit?: Units | null;
+  /**
+     * The upper end of the amount, if the amount is a range ("2-3").
+     *
+     * In case of a request it must be larger than `amount`.
+     * @nullable
+     */
+  upper_amount?: number | null;
   /**
      * An optional UUID representing the ingredient mapping.
      *
@@ -247,7 +265,22 @@ export interface CreateOrUpdateRecipe {
  * Errors for create or update a recipe.
  */
 export interface CreateOrUpdateRecipeErrors {
+  /**
+     * Indexes into `ingredients` whose amount or upper amount is not a positive, finite number
+     * @items.minimum 0
+     */
+  invalid_amount: number[];
+  /**
+     * Indexes into `ingredients` with an upper amount but no amount, or an upper amount that is not larger than the amount
+     * @items.minimum 0
+     */
+  invalid_range: number[];
   name_already_exists: boolean;
+  /**
+     * Indexes into `ingredients` with a unit but no amount
+     * @items.minimum 0
+     */
+  unit_without_amount: number[];
 }
 
 /**
@@ -348,6 +381,26 @@ export type FinishOidcLoginParams = {
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -392,9 +445,10 @@ export const beginOidcLogin = async ( options?: Parameters<typeof customFetch>[1
 
 
 export const getBeginOidcLoginQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/frontend/v1/oidc/begin-login`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof beginOidcLogin>>, void | ApiErrorResponse>;
     }
 
 
@@ -413,7 +467,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof beginOidcLogin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof beginOidcLogin>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof beginOidcLogin>>, TError> }
 }
 
 export type BeginOidcLoginQueryResult = NonNullable<Awaited<ReturnType<typeof beginOidcLogin>>>
@@ -433,7 +487,7 @@ export function useBeginOidcLogin<TData = Awaited<ReturnType<typeof beginOidcLog
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof beginOidcLogin>>, TError> }
 /**
  * Begin to log in with the oidc provider.
  * @summary Begin to log in with the oidc provider.
@@ -447,7 +501,7 @@ export function useBeginOidcLogin<TData = Awaited<ReturnType<typeof beginOidcLog
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof beginOidcLogin>>, TError> }
 /**
  * Begin to log in with the oidc provider.
  * @summary Begin to log in with the oidc provider.
@@ -455,7 +509,7 @@ export function useBeginOidcLogin<TData = Awaited<ReturnType<typeof beginOidcLog
 export function useBeginOidcLogin<TData = Awaited<ReturnType<typeof beginOidcLogin>>, TError = void | ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof beginOidcLogin>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof beginOidcLogin>>, TError> }
 /**
  * Begin to log in with the oidc provider.
  * @summary Begin to log in with the oidc provider.
@@ -463,11 +517,11 @@ export function useBeginOidcLogin<TData = Awaited<ReturnType<typeof beginOidcLog
 export function useBeginOidcLogin<TData = Awaited<ReturnType<typeof beginOidcLogin>>, TError = void | ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof beginOidcLogin>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof beginOidcLogin>>, TError> } {
 
   const queryOptions = getBeginOidcLoginQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof beginOidcLogin>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -513,9 +567,10 @@ export const finishOidcLogin = async (params?: FinishOidcLoginParams, options?: 
 
 
 export const getFinishOidcLoginQueryKey = (params?: FinishOidcLoginParams,) => {
-    return [
+    const queryKey = [
     `/api/frontend/v1/oidc/finish-login`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof finishOidcLogin>>, void | ApiErrorResponse>;
     }
 
 
@@ -534,7 +589,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof finishOidcLogin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof finishOidcLogin>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishOidcLogin>>, TError> }
 }
 
 export type FinishOidcLoginQueryResult = NonNullable<Awaited<ReturnType<typeof finishOidcLogin>>>
@@ -554,7 +609,7 @@ export function useFinishOidcLogin<TData = Awaited<ReturnType<typeof finishOidcL
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishOidcLogin>>, TError> }
 /**
  * Redirected from oidc provider. Finish login.
  * @summary Redirected from oidc provider. Finish login.
@@ -568,7 +623,7 @@ export function useFinishOidcLogin<TData = Awaited<ReturnType<typeof finishOidcL
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishOidcLogin>>, TError> }
 /**
  * Redirected from oidc provider. Finish login.
  * @summary Redirected from oidc provider. Finish login.
@@ -576,7 +631,7 @@ export function useFinishOidcLogin<TData = Awaited<ReturnType<typeof finishOidcL
 export function useFinishOidcLogin<TData = Awaited<ReturnType<typeof finishOidcLogin>>, TError = void | ApiErrorResponse>(
  params?: FinishOidcLoginParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof finishOidcLogin>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishOidcLogin>>, TError> }
 /**
  * Redirected from oidc provider. Finish login.
  * @summary Redirected from oidc provider. Finish login.
@@ -584,11 +639,11 @@ export function useFinishOidcLogin<TData = Awaited<ReturnType<typeof finishOidcL
 export function useFinishOidcLogin<TData = Awaited<ReturnType<typeof finishOidcLogin>>, TError = void | ApiErrorResponse>(
  params?: FinishOidcLoginParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof finishOidcLogin>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishOidcLogin>>, TError> } {
 
   const queryOptions = getFinishOidcLoginQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof finishOidcLogin>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -703,9 +758,10 @@ export const getAllRecipes = async ( options?: Parameters<typeof customFetch>[1]
 
 
 export const getGetAllRecipesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/frontend/v1/recipes/all`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAllRecipes>>, ApiErrorResponse>;
     }
 
 
@@ -724,7 +780,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllRecipes>>, TError> }
 }
 
 export type GetAllRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof getAllRecipes>>>
@@ -744,7 +800,7 @@ export function useGetAllRecipes<TData = Awaited<ReturnType<typeof getAllRecipes
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllRecipes>>, TError> }
 /**
  * Retrieves all recipes with their associated tags.
  * @summary Retrieves all recipes with their associated tags.
@@ -758,7 +814,7 @@ export function useGetAllRecipes<TData = Awaited<ReturnType<typeof getAllRecipes
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllRecipes>>, TError> }
 /**
  * Retrieves all recipes with their associated tags.
  * @summary Retrieves all recipes with their associated tags.
@@ -766,7 +822,7 @@ export function useGetAllRecipes<TData = Awaited<ReturnType<typeof getAllRecipes
 export function useGetAllRecipes<TData = Awaited<ReturnType<typeof getAllRecipes>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllRecipes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllRecipes>>, TError> }
 /**
  * Retrieves all recipes with their associated tags.
  * @summary Retrieves all recipes with their associated tags.
@@ -774,11 +830,11 @@ export function useGetAllRecipes<TData = Awaited<ReturnType<typeof getAllRecipes
 export function useGetAllRecipes<TData = Awaited<ReturnType<typeof getAllRecipes>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllRecipes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllRecipes>>, TError> } {
 
   const queryOptions = getGetAllRecipesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllRecipes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -817,9 +873,10 @@ export const getRecipe = async (recipeUuid: string, options?: Parameters<typeof 
 
 
 export const getGetRecipeQueryKey = (recipeUuid: string,) => {
-    return [
+    const queryKey = [
     `/api/frontend/v1/recipes/${recipeUuid}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRecipe>>, ApiErrorResponse>;
     }
 
 
@@ -838,7 +895,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: recipeUuid !== null && recipeUuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: recipeUuid !== null && recipeUuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
 }
 
 export type GetRecipeQueryResult = NonNullable<Awaited<ReturnType<typeof getRecipe>>>
@@ -858,7 +915,7 @@ export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
 /**
  * Retrieves a recipe by its UUID.
  * @summary Retrieves a recipe by its UUID.
@@ -872,7 +929,7 @@ export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
 /**
  * Retrieves a recipe by its UUID.
  * @summary Retrieves a recipe by its UUID.
@@ -880,7 +937,7 @@ export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TErr
 export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TError = ApiErrorResponse>(
  recipeUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
 /**
  * Retrieves a recipe by its UUID.
  * @summary Retrieves a recipe by its UUID.
@@ -888,11 +945,11 @@ export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TErr
 export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TError = ApiErrorResponse>(
  recipeUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> } {
 
   const queryOptions = getGetRecipeQueryOptions(recipeUuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -918,25 +975,11 @@ export const getUpdateRecipeUrl = (recipeUuid: string,) => {
 export const updateRecipe = async (recipeUuid: string,
     createOrUpdateRecipe: CreateOrUpdateRecipe, options?: Parameters<typeof customFetch>[1]): Promise<FormErrorResponseForCreateOrUpdateRecipeErrors> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<FormErrorResponseForCreateOrUpdateRecipeErrors>(getUpdateRecipeUrl(recipeUuid),
+  return customFetch<FormErrorResponseForCreateOrUpdateRecipeErrors>(getUpdateRecipeUrl(recipeUuid),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createOrUpdateRecipe)
   }
 );}
@@ -1084,25 +1127,11 @@ export const getCreateRecipeUrl = () => {
  */
 export const createRecipe = async (createOrUpdateRecipe: CreateOrUpdateRecipe, options?: Parameters<typeof customFetch>[1]): Promise<SingleUuid | FormErrorResponseForCreateOrUpdateRecipeErrors> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<SingleUuid | FormErrorResponseForCreateOrUpdateRecipeErrors>(getCreateRecipeUrl(),
+  return customFetch<SingleUuid | FormErrorResponseForCreateOrUpdateRecipeErrors>(getCreateRecipeUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createOrUpdateRecipe)
   }
 );}
@@ -1188,9 +1217,10 @@ export const getMe = async ( options?: Parameters<typeof customFetch>[1]): Promi
 
 
 export const getGetMeQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/frontend/v1/users/me`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMe>>, ApiErrorResponse>;
     }
 
 
@@ -1209,7 +1239,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMe>>, TError> }
 }
 
 export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
@@ -1229,7 +1259,7 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Api
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMe>>, TError> }
 /**
  * This function handles requests to the "/me" endpoint.
  * @summary This function handles requests to the "/me" endpoint.
@@ -1243,7 +1273,7 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Api
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMe>>, TError> }
 /**
  * This function handles requests to the "/me" endpoint.
  * @summary This function handles requests to the "/me" endpoint.
@@ -1251,7 +1281,7 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Api
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMe>>, TError> }
 /**
  * This function handles requests to the "/me" endpoint.
  * @summary This function handles requests to the "/me" endpoint.
@@ -1259,11 +1289,11 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Api
 export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMe>>, TError> } {
 
   const queryOptions = getGetMeQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMe>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1302,9 +1332,10 @@ export const getAllTags = async ( options?: Parameters<typeof customFetch>[1]): 
 
 
 export const getGetAllTagsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/frontend/v1/tags/all`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAllTags>>, ApiErrorResponse>;
     }
 
 
@@ -1323,7 +1354,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllTags>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllTags>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllTags>>, TError> }
 }
 
 export type GetAllTagsQueryResult = NonNullable<Awaited<ReturnType<typeof getAllTags>>>
@@ -1343,7 +1374,7 @@ export function useGetAllTags<TData = Awaited<ReturnType<typeof getAllTags>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllTags>>, TError> }
 /**
  * Retrieves all tags with pagination support.
  * @summary Retrieves all tags with pagination support.
@@ -1357,7 +1388,7 @@ export function useGetAllTags<TData = Awaited<ReturnType<typeof getAllTags>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllTags>>, TError> }
 /**
  * Retrieves all tags with pagination support.
  * @summary Retrieves all tags with pagination support.
@@ -1365,7 +1396,7 @@ export function useGetAllTags<TData = Awaited<ReturnType<typeof getAllTags>>, TE
 export function useGetAllTags<TData = Awaited<ReturnType<typeof getAllTags>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllTags>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllTags>>, TError> }
 /**
  * Retrieves all tags with pagination support.
  * @summary Retrieves all tags with pagination support.
@@ -1373,11 +1404,11 @@ export function useGetAllTags<TData = Awaited<ReturnType<typeof getAllTags>>, TE
 export function useGetAllTags<TData = Awaited<ReturnType<typeof getAllTags>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllTags>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllTags>>, TError> } {
 
   const queryOptions = getGetAllTagsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllTags>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1478,25 +1509,11 @@ export const getCreateTagUrl = () => {
  */
 export const createTag = async (createOrUpdateTag: CreateOrUpdateTag, options?: Parameters<typeof customFetch>[1]): Promise<SingleUuid | FormErrorResponseForCreateOrUpdateTagErrors> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<SingleUuid | FormErrorResponseForCreateOrUpdateTagErrors>(getCreateTagUrl(),
+  return customFetch<SingleUuid | FormErrorResponseForCreateOrUpdateTagErrors>(getCreateTagUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createOrUpdateTag)
   }
 );}
@@ -1569,25 +1586,11 @@ export const getUpdateTagUrl = (tagUuid: string,) => {
 export const updateTag = async (tagUuid: string,
     createOrUpdateTag: CreateOrUpdateTag, options?: Parameters<typeof customFetch>[1]): Promise<FormErrorResponseForCreateOrUpdateTagErrors> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<FormErrorResponseForCreateOrUpdateTagErrors>(getUpdateTagUrl(tagUuid),
+  return customFetch<FormErrorResponseForCreateOrUpdateTagErrors>(getUpdateTagUrl(tagUuid),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createOrUpdateTag)
   }
 );}
@@ -1749,9 +1752,10 @@ export const getAllIngredients = async ( options?: Parameters<typeof customFetch
 
 
 export const getGetAllIngredientsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/frontend/v1/ingredients/all`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAllIngredients>>, ApiErrorResponse>;
     }
 
 
@@ -1770,7 +1774,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllIngredients>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllIngredients>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllIngredients>>, TError> }
 }
 
 export type GetAllIngredientsQueryResult = NonNullable<Awaited<ReturnType<typeof getAllIngredients>>>
@@ -1790,7 +1794,7 @@ export function useGetAllIngredients<TData = Awaited<ReturnType<typeof getAllIng
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllIngredients>>, TError> }
 /**
  * Retrieves all ingredients.
  * @summary Retrieves all ingredients.
@@ -1804,7 +1808,7 @@ export function useGetAllIngredients<TData = Awaited<ReturnType<typeof getAllIng
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllIngredients>>, TError> }
 /**
  * Retrieves all ingredients.
  * @summary Retrieves all ingredients.
@@ -1812,7 +1816,7 @@ export function useGetAllIngredients<TData = Awaited<ReturnType<typeof getAllIng
 export function useGetAllIngredients<TData = Awaited<ReturnType<typeof getAllIngredients>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllIngredients>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllIngredients>>, TError> }
 /**
  * Retrieves all ingredients.
  * @summary Retrieves all ingredients.
@@ -1820,11 +1824,11 @@ export function useGetAllIngredients<TData = Awaited<ReturnType<typeof getAllIng
 export function useGetAllIngredients<TData = Awaited<ReturnType<typeof getAllIngredients>>, TError = ApiErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllIngredients>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllIngredients>>, TError> } {
 
   const queryOptions = getGetAllIngredientsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllIngredients>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
