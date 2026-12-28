@@ -26,6 +26,10 @@ _Avoid_: quantity
 What an amount is measured in ("gram", "tablespoon", "bunch"). Counted ingredients ("6 oranges") have none.
 _Avoid_: measure, piece
 
+**Servings**:
+How many people a recipe feeds or how many pieces it makes, as written: a whole number. Its amounts are scaled from it.
+_Avoid_: yield, portions
+
 **Step**:
 One numbered instruction in a recipe's preparation.
 _Avoid_: instruction, direction
@@ -33,6 +37,16 @@ _Avoid_: instruction, direction
 **Tag**:
 A coloured label used to group recipes ("vegetarian", "quick").
 _Avoid_: category, label
+
+### Import
+
+**Recipe import**:
+Reading a recipe from another website's page into the create form, where the user reviews it before saving.
+_Avoid_: scrape, crawl
+
+**Source URL**:
+The address of the page a recipe was imported from. Only a recipe import sets it, so a recipe without one was written by hand.
+_Avoid_: original URL, link
 
 ### People
 
