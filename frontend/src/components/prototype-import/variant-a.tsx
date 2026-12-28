@@ -18,6 +18,7 @@ export function VariantA(props: { scenario: Scenario }) {
     const state = useDraft(props.scenario);
     const { draft, patch } = state;
     const [tab, setTab] = React.useState(props.scenario in ERRORS ? "import" : "write");
+    const [editedRow, setEditedRow] = React.useState<number | null>(null);
     const issues = findIssues(draft);
     const has = (id: string) => issues.some((issue) => issue.id === id);
     const toCheck = draft.rows.filter((r) => r.uncertain).length;
@@ -150,21 +151,38 @@ export function VariantA(props: { scenario: Scenario }) {
                             )}
                             <Card className={"gap-0 divide-y rounded-2xl py-0 shadow-sm"}>
                                 {draft.rows.map((row) => (
-                                    <div key={row.id} className={cn("px-2 py-1", row.uncertain && "bg-amber-500/10")}>
-                                        <RowInputs state={state} row={row} />
-                                        {row.uncertain && (
+                                    <div
+                                        key={row.id}
+                                        onChange={() => row.uncertain && setEditedRow(row.id)}
+                                        onBlur={(e) => {
+                                            if (editedRow === row.id && !e.currentTarget.contains(e.relatedTarget))
+                                                setEditedRow(null);
+                                        }}
+                                        className={cn("px-2 py-1", row.uncertain && "bg-amber-500/10")}
+                                    >
+                                        <RowInputs state={state} row={row} onEdit={{ uncertain: false }} />
+                                        {(row.uncertain || editedRow === row.id) && (
                                             <div className={"flex items-center gap-2 px-2 pb-1 text-[13px]"}>
-                                                <span className={"min-w-0 flex-1 text-amber-800 dark:text-amber-300"}>
+                                                <span
+                                                    className={cn(
+                                                        "min-w-0 flex-1",
+                                                        row.uncertain
+                                                            ? "text-amber-800 dark:text-amber-300"
+                                                            : "text-muted-foreground",
+                                                    )}
+                                                >
                                                     On the page: "{row.raw}"
                                                 </span>
-                                                <Button
-                                                    variant={"ghost"}
-                                                    size={"sm"}
-                                                    onClick={() => state.patchRow(row.id, { uncertain: false })}
-                                                >
-                                                    <CheckIcon />
-                                                    OK
-                                                </Button>
+                                                {row.uncertain && (
+                                                    <Button
+                                                        variant={"ghost"}
+                                                        size={"sm"}
+                                                        onClick={() => state.patchRow(row.id, { uncertain: false })}
+                                                    >
+                                                        <CheckIcon />
+                                                        OK
+                                                    </Button>
+                                                )}
                                             </div>
                                         )}
                                     </div>
