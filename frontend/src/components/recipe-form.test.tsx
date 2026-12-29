@@ -264,6 +264,21 @@ describe("RecipeForm", () => {
         expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
     });
 
+    it("marks missing servings on the first save, also when another field is marked already", async () => {
+        const fetch = stubApi([]);
+        renderApp(<RecipeForm navigate={() => {}} />);
+
+        await fillValidRecipe();
+        fireEvent.change(screen.getByRole("textbox", { name: "Servings" }), { target: { value: "" } });
+        fireEvent.change(screen.getByRole("textbox", { name: "Step" }), { target: { value: "a".repeat(2049) } });
+        expect(await screen.findByText("Too long by about 1 character")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByText("Servings: a whole number from 1 to 999")).toBeTruthy();
+        expect(screen.getByText("Too long by about 1 character")).toBeTruthy();
+        expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    });
+
     it.each(["0", "1000", "2.5", "-1", "four"])("marks %j servings and doesn't save", async (text) => {
         const fetch = stubApi([]);
         renderApp(<RecipeForm navigate={() => {}} />);

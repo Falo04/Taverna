@@ -63,6 +63,7 @@ export function RecipeForm(props: RecipeFormProps) {
     const focusNext = React.useRef<string | null>(null);
 
     const form = useForm({
+        canSubmitWhenInvalid: true,
         defaultValues: {
             name: props.formData?.name ?? "",
             description: props.formData?.description ?? "",
@@ -242,44 +243,44 @@ export function RecipeForm(props: RecipeFormProps) {
                         {(field) => (
                             <div className={"flex flex-col gap-1"}>
                                 <div className={"grid grid-cols-3 gap-3"}>
-                                    {(
-                                        [
-                                            [TimerIcon, t("label.prep-min")],
-                                            [ClockIcon, t("label.cook-min")],
-                                        ] as const
-                                    ).map(([Icon, label]) => (
-                                        <div key={label} className={"relative"}>
-                                            <Icon
-                                                className={
-                                                    "text-muted-foreground pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2"
-                                                }
+                                    {[
+                                        { Icon: TimerIcon, label: t("label.prep-min") },
+                                        { Icon: ClockIcon, label: t("label.cook-min") },
+                                        {
+                                            Icon: UsersIcon,
+                                            label: t("label.servings"),
+                                            control: {
+                                                value: field.state.value,
+                                                onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                                                    field.handleChange(e.target.value),
+                                                "aria-invalid": field.state.meta.errors.length > 0,
+                                            },
+                                        },
+                                    ].map(({ Icon, label, control }) => {
+                                        const input = (
+                                            <Input
+                                                {...(control ?? { readOnly: true })}
+                                                inputMode={"numeric"}
+                                                placeholder={label}
+                                                aria-label={label}
+                                                className={"bg-card h-12 ps-9 pe-1 placeholder:text-[13px]"}
                                             />
-                                            <GreyedOut className={"flex w-full"}>
-                                                <Input
-                                                    readOnly
-                                                    placeholder={label}
-                                                    aria-label={label}
-                                                    className={"bg-card h-12 ps-9 pe-1 placeholder:text-[13px]"}
+                                        );
+                                        return (
+                                            <div key={label} className={"relative"}>
+                                                <Icon
+                                                    className={
+                                                        "text-muted-foreground pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2"
+                                                    }
                                                 />
-                                            </GreyedOut>
-                                        </div>
-                                    ))}
-                                    <div className={"relative"}>
-                                        <UsersIcon
-                                            className={
-                                                "text-muted-foreground pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2"
-                                            }
-                                        />
-                                        <Input
-                                            inputMode={"numeric"}
-                                            value={field.state.value}
-                                            onChange={(e) => field.handleChange(e.target.value)}
-                                            placeholder={t("label.servings")}
-                                            aria-label={t("label.servings")}
-                                            aria-invalid={field.state.meta.errors.length > 0}
-                                            className={"bg-card h-12 ps-9 pe-1 placeholder:text-[13px]"}
-                                        />
-                                    </div>
+                                                {control ? (
+                                                    input
+                                                ) : (
+                                                    <GreyedOut className={"flex w-full"}>{input}</GreyedOut>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                                 <FieldErrors errors={field.state.meta.errors} />
                             </div>
