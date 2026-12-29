@@ -12,6 +12,7 @@ use galvyn::rorm::fields::types::MaxStr;
 use galvyn::rorm::prelude::ForeignModelByField;
 use serde::Deserialize;
 use serde::Serialize;
+use time::OffsetDateTime;
 use tracing::instrument;
 use uuid::Uuid;
 
@@ -26,6 +27,8 @@ use crate::models::recipes::db::RecipeStepModel;
 use crate::models::recipes::db::RecipeTagModel;
 use crate::models::recipes::ingredients::RecipeIngredient;
 use crate::models::recipes::ingredients::RecipeIngredientInsertParams;
+use crate::models::recipes::servings::Servings;
+use crate::models::recipes::source_url::SourceUrl;
 use crate::models::recipes::steps::RecipeStep;
 use crate::models::recipes::steps::RecipeStepInsertParams;
 use crate::models::tags::Tag;
@@ -36,8 +39,11 @@ use crate::modules::websocket::data_change::WsServerMsg;
 use crate::utils::typed_uuid::TypedUuid;
 use crate::utils::update_builder::TrackedUpdateBuilder;
 
+pub mod amount;
 pub(in crate::models) mod db;
 pub mod ingredients;
+pub mod servings;
+pub mod source_url;
 pub mod steps;
 
 /// A simple recipe, which contains only necessary information
@@ -48,13 +54,21 @@ pub struct Recipe {
     /// The name of the recipe
     pub name: RecipeName,
     /// A longer description of the recipe.
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
+    /// For how many people the recipe was initially designed
+    pub servings: Servings,
+    /// URL where the recipe was imported
+    pub source_url: Option<SourceUrl>,
     /// The user who created the recipe
     pub user: UserUuid,
     /// All tags to filter after it, ordered by name
     pub tags: Vec<Tag>,
     /// All ingredients for this recipe
     pub ingredients: Vec<IngredientUuid>,
+    /// When the recipe was created
+    pub created_at: OffsetDateTime,
+    /// Last timestamp when the recipe was edited
+    pub edited_at: Option<OffsetDateTime>,
 }
 
 pub type RecipeUuid = TypedUuid<Recipe>;
@@ -68,7 +82,11 @@ pub struct FullRecipe {
     /// The name of the recipe
     pub name: RecipeName,
     /// A longer description of the recipe.
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
+    /// For how many people the recipe was initially designed
+    pub servings: Servings,
+    /// URL where the recipe was imported
+    pub source_url: Option<SourceUrl>,
     /// The user who created the recipe
     pub user: UserUuid,
     /// All ingredients the recipe needs, ordered by name
@@ -77,6 +95,10 @@ pub struct FullRecipe {
     pub steps: Vec<RecipeStep>,
     /// All tags to filter after it, ordered by name
     pub tags: Vec<Tag>,
+    /// When the recipe was created
+    pub created_at: OffsetDateTime,
+    /// Last timestamp when the recipe was edited
+    pub edited_at: Option<OffsetDateTime>,
 }
 
 /// The unique name of a recipe
@@ -191,6 +213,8 @@ impl Recipe {
                 user: ForeignModelByField(params.user.into_inner()),
                 name: params.name.into(),
                 description: params.description,
+                servings: params.servings,
+                source_url: params.source_url,
             })
             .await?;
         let mut recipe = Recipe::from(model);
@@ -219,6 +243,12 @@ impl Recipe {
                 RecipeModel.description,
                 &mut self.description,
                 params.description,
+            )
+            .set_if_some(RecipeModel.servings, &mut self.servings, params.servings)
+            .set(
+                RecipeModel.edited_at,
+                &mut self.edited_at,
+                Some(OffsetDateTime::now_utc()),
             )
             .finish()
         {
@@ -328,6 +358,10 @@ impl FullRecipe {
                 description: r.description,
                 user: r.user,
                 tags: r.tags,
+                servings: r.servings,
+                source_url: r.source_url,
+                created_at: r.created_at,
+                edited_at: r.edited_at,
             })
             .collect())
     }
@@ -339,7 +373,11 @@ pub struct RecipeCreateParams {
     /// The unique name of the recipe
     pub name: RecipeName,
     /// A longer description of the recipe
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
+    /// URL where the recipe was imported from
+    pub source_url: Option<SourceUrl>,
+    /// For how many people the recipe was initially designed
+    pub servings: Servings,
     /// The user who created the recipe
     pub user: UserUuid,
     /// All ingredients the recipe needs
@@ -356,7 +394,9 @@ pub struct RecipeUpdateParams {
     /// The new unique name of the recipe
     pub name: Option<RecipeName>,
     /// The new description of the recipe
-    pub description: Option<MaxStr<255>>,
+    pub description: Option<MaxStr<1024>>,
+    /// For how many people the recipe was initially designed
+    pub servings: Option<Servings>,
     /// Replaces all ingredients of the recipe
     pub ingredients: Option<Vec<RecipeIngredientInsertParams>>,
     /// Replaces all steps of the recipe
@@ -371,9 +411,13 @@ impl From<RecipeModel> for Recipe {
             uuid: RecipeUuid::new(value.uuid),
             name: RecipeName(value.name),
             description: value.description,
+            servings: value.servings,
+            source_url: value.source_url,
             user: UserUuid::new(value.user.0),
             tags: vec![],
             ingredients: vec![],
+            created_at: value.created_at,
+            edited_at: value.edited_at,
         }
     }
 }

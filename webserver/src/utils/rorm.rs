@@ -78,66 +78,73 @@ pub async fn migrate(driver: &DatabaseDriver) -> Result<(), Box<dyn Error>> {
 /// );
 /// ```
 #[macro_export]
-macro_rules! custom_db_enum{
-    (enum: $Enum:ident, variants: [$($Variant:ident),+$(,)?]) => (
-    impl $Enum {
-    pub fn to_db(&self) -> &'static str {
-    match self {
-    $(Self::$Variant => stringify!($Variant),)+
-    }
-    }
+macro_rules! custom_db_enum {
+    (enum: $Enum:ident, variants: [$($Variant:ident),+$(,)?]) => {
+        impl $Enum {
+            pub fn to_db(&self) -> &'static str {
+                match self {
+                    $(Self::$Variant => stringify!($Variant),)+
+                }
+            }
 
-    pub fn from_db(string: &str) -> Option<Self> {
-    Some(match string {
-    $(stringify!($Variant) => Self::$Variant,)+
-    _ => return None,
-    })
-    }
-    }
+            pub fn from_db(string: &str) -> Option<Self> {
+                Some(match string {
+                    $(stringify!($Variant) => Self::$Variant,)+
+                    _ => return None,
+                })
+            }
+        }
 
-    impl galvyn::rorm::fields::traits::FieldType for $Enum {
-    type Columns = galvyn::rorm::fields::traits::Array<1>;
+        impl galvyn::rorm::fields::traits::FieldType for $Enum {
+            type Columns = galvyn::rorm::fields::traits::Array<1>;
 
-    type GetNames = <String as galvyn::rorm::fields::traits::FieldType>::GetNames;
+            type GetNames = <String as galvyn::rorm::fields::traits::FieldType>::GetNames;
 
-    type GetAnnotations = <String as galvyn::rorm::fields::traits::FieldType>::GetAnnotations;
+            type GetAnnotations =
+                <String as galvyn::rorm::fields::traits::FieldType>::GetAnnotations;
 
-    const NULL: galvyn::rorm::fields::traits::FieldColumns<Self, galvyn::rorm::db::sql::value::NullType> =
-    [galvyn::rorm::db::sql::value::NullType::String];
+            const NULL: galvyn::rorm::fields::traits::FieldColumns<
+                Self,
+                galvyn::rorm::db::sql::value::NullType,
+            > = [galvyn::rorm::db::sql::value::NullType::String];
 
-    fn into_values<'a>(
-    self,
-    ) -> galvyn::rorm::fields::traits::FieldColumns<Self, galvyn::rorm::conditions::Value<'a>> {
-    [::galvyn::rorm::conditions::Value::String(
-    ::std::borrow::Cow::Borrowed(self.to_db()),
-    )]
-    }
+            fn into_values<'a>(
+                self,
+            ) -> galvyn::rorm::fields::traits::FieldColumns<
+                Self,
+                galvyn::rorm::conditions::Value<'a>,
+            > {
+                [::galvyn::rorm::conditions::Value::String(
+                    ::std::borrow::Cow::Borrowed(self.to_db()),
+                )]
+            }
 
-    fn as_values(
-    &self,
-    ) -> ::galvyn::rorm::fields::traits::FieldColumns<
-    Self,
-    ::galvyn::rorm::conditions::Value<'_>,
-    > {
-    [::galvyn::rorm::conditions::Value::String(
-    ::std::borrow::Cow::Borrowed(self.to_db()),
-    )]
-    }
+            fn as_values(
+                &self,
+            ) -> ::galvyn::rorm::fields::traits::FieldColumns<
+                Self,
+                ::galvyn::rorm::conditions::Value<'_>,
+            > {
+                [::galvyn::rorm::conditions::Value::String(
+                    ::std::borrow::Cow::Borrowed(self.to_db()),
+                )]
+            }
 
-    fn decode(
-    row: &galvyn::rorm::Row,
-    index: usize,
-    ) -> Result<Self, galvyn::rorm::db::row::RowError<'static>> {
-    let value: String = row.get(index)?;
-    Self::from_db(&value).ok_or(::galvyn::rorm::db::row::RowError::Decode {
-    index: ::galvyn::rorm::db::row::RowIndex::Position(index),
-    source: format!("Invalid value '{value}' for enum '{}'", stringify!($Enum)).into(),
-    })
-    }
-    }
+            fn decode(
+                row: &galvyn::rorm::Row,
+                index: usize,
+            ) -> Result<Self, galvyn::rorm::db::row::RowError<'static>> {
+                let value: String = row.get(index)?;
+                Self::from_db(&value).ok_or(::galvyn::rorm::db::row::RowError::Decode {
+                    index: ::galvyn::rorm::db::row::RowIndex::Position(index),
+                    source: format!("Invalid value '{value}' for enum '{}'", stringify!($Enum))
+                        .into(),
+                })
+            }
+        }
 
-    impl galvyn::rorm::fields::traits::simple::SimpleFieldEq for $Enum {}
+        impl galvyn::rorm::fields::traits::simple::SimpleFieldEq for $Enum {}
 
-    impl galvyn::rorm::fields::traits::simple::SimpleFieldLike for $Enum {}
-)
+        impl galvyn::rorm::fields::traits::simple::SimpleFieldLike for $Enum {}
+    };
 }

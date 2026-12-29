@@ -1,0 +1,73 @@
+[Migration]
+Hash = "58796946155137966"
+Initial = false
+Dependency = 2
+Replaces = []
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "recipe"
+
+[Migration.Operations.Field]
+Name = "source_url"
+Type = "text"
+Annotations = []
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "webserver/src/models/recipes/db.rs"
+Line = 39
+Column = 9
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "recipe"
+
+[Migration.Operations.Field]
+Name = "servings"
+Type = "int16"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "not_null"
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "webserver/src/models/recipes/db.rs"
+Line = 42
+Column = 9
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "recipe"
+
+[Migration.Operations.Field]
+Name = "edited_at"
+Type = "datetime"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "auto_update_time"
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "webserver/src/models/recipes/db.rs"
+Line = 68
+Column = 9
+
+[[Migration.Operations]]
+Type = "DropFieldMaxLength"
+Model = "recipe"
+Name = "description"
+
+[[Migration.Operations]]
+Type = "SetFieldMaxLength"
+Model = "recipe"
+Name = "description"
+MaxLength = 1024
+
+[[Migration.Operations]]
+Type = "DropFieldMaxLength"
+Model = "recipe_step"
+Name = "step"
+
+[[Migration.Operations]]
+Type = "SetFieldMaxLength"
+Model = "recipe_step"
+Name = "step"
+MaxLength = 2048

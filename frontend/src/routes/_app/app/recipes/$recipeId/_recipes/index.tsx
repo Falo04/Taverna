@@ -1,6 +1,6 @@
 import React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
     ArrowLeftIcon,
@@ -26,16 +26,17 @@ import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Heading, Subheading } from "@/components/ui/heading.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import { Text } from "@/components/ui/text.tsx";
+import { formatAmount, UNIT_LABEL_KEY } from "@/utils/amount.ts";
 import { TAG_DOT } from "@/utils/tag-dot.ts";
 import { cn } from "@/utils/utils.ts";
 
 /**
  * The recipe page for the kitchen: cover with Back, Edit and Delete, whose confirmation takes the buttons' place, then
- * tags, name, description and author, and the recipe ingredients next to the steps. Features that come later are
+ * tags, name, description, author (with the source and the edited date) and servings, and the recipe ingredients next to the steps. Features that come later are
  * greyed out. An unknown recipe leads back to the recipe list.
  */
 function RecipeDetail() {
-    const [t] = useTranslation("recipe");
+    const [t, i18n] = useTranslation("recipe");
     const [tg] = useTranslation();
     const navigate = useNavigate();
     const { recipeId } = Route.useParams();
@@ -176,7 +177,37 @@ function RecipeDetail() {
                 )}
                 <Heading className={"mt-2 text-[32px] leading-[1.15] font-medium"}>{recipe.name}</Heading>
                 {recipe.description && <Text className={"mt-2 max-w-xl text-[15px]"}>{recipe.description}</Text>}
-                <Text className={"mt-1 text-[13px]"}>{t("label.author", { name: recipe.user.name })}</Text>
+                <Text className={"mt-1 text-[13px]"}>
+                    {t("label.author", { name: recipe.user.name })}
+                    {recipe.source_url && (
+                        <>
+                            {" · "}
+                            <Trans
+                                t={t}
+                                i18nKey={"label.imported-from"}
+                                values={{ site: new URL(recipe.source_url).hostname.replace(/^www\./, "") }}
+                                components={{
+                                    site: (
+                                        <a
+                                            href={recipe.source_url}
+                                            target={"_blank"}
+                                            rel={"noreferrer"}
+                                            className={"hover:text-foreground underline underline-offset-4"}
+                                        />
+                                    ),
+                                }}
+                            />
+                        </>
+                    )}
+                    {recipe.edited_at &&
+                        ` · ${t("label.edited", {
+                            date: new Intl.DateTimeFormat(i18n.resolvedLanguage === "en" ? "en-GB" : i18n.language, {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                            }).format(new Date(recipe.edited_at)),
+                        })}`}
+                </Text>
                 <GreyedOut className={"mt-2"}>
                     <div
                         aria-label={t("accessibility.rating")}
@@ -191,18 +222,30 @@ function RecipeDetail() {
                     </div>
                 </GreyedOut>
 
-                <GreyedOut className={"mt-6 flex w-full"}>
-                    <Card
-                        className={"bg-border grid w-full grid-cols-2 gap-px rounded-2xl py-0 shadow-xs sm:grid-cols-4"}
-                    >
-                        {[t("label.prep"), t("label.cook"), t("label.servings"), t("label.difficulty")].map((label) => (
-                            <div key={label} className={"bg-card px-4 py-3"}>
+                <Card
+                    className={
+                        "bg-border mt-6 grid w-full grid-cols-2 gap-px rounded-2xl py-0 shadow-xs sm:grid-cols-4"
+                    }
+                >
+                    {[
+                        { label: t("label.prep") },
+                        { label: t("label.cook") },
+                        { label: t("label.servings"), value: recipe.servings },
+                        { label: t("label.difficulty") },
+                    ].map(({ label, value }) => {
+                        const stat = (
+                            <div className={"w-full px-4 py-3"}>
                                 <div className={"text-muted-foreground text-[12px]"}>{label}</div>
-                                <div className={"mt-1 text-[17px] font-medium tabular-nums"}>–</div>
+                                <div className={"mt-1 text-[17px] font-medium tabular-nums"}>{value ?? "–"}</div>
                             </div>
-                        ))}
-                    </Card>
-                </GreyedOut>
+                        );
+                        return (
+                            <div key={label} className={"bg-card"}>
+                                {value === undefined ? <GreyedOut className={"flex w-full"}>{stat}</GreyedOut> : stat}
+                            </div>
+                        );
+                    })}
+                </Card>
 
                 <div className={"mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"}>
                     <GreyedOut className={"col-span-2 flex sm:col-span-1"}>
@@ -254,14 +297,23 @@ function RecipeDetail() {
                                             />
                                         </GreyedOut>
                                         <span className={"flex-1"}>{ingredient.name}</span>
-                                        <span className={"text-[14px] tabular-nums"}>
-                                            {ingredient.amount}
-                                            <span
-                                                className={"text-muted-foreground ml-1 inline-block w-20 text-[13px]"}
-                                            >
-                                                {` ${ingredient.unit}`}
+                                        {ingredient.amount != null && (
+                                            <span className={"text-[14px] tabular-nums"}>
+                                                {formatAmount(
+                                                    ingredient.amount,
+                                                    ingredient.upper_amount,
+                                                    i18n.language,
+                                                )}
+                                                <span
+                                                    className={
+                                                        "text-muted-foreground ml-1 inline-block w-20 text-[13px]"
+                                                    }
+                                                >
+                                                    {ingredient.unit &&
+                                                        ` ${t(UNIT_LABEL_KEY[ingredient.unit], { count: ingredient.upper_amount ?? ingredient.amount })}`}
+                                                </span>
                                             </span>
-                                        </span>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

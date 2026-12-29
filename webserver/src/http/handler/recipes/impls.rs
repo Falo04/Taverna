@@ -23,7 +23,8 @@ impl From<RecipeIngredient> for FullIngredient {
             uuid: Some(value.ingredient.uuid),
             name: value.ingredient.name,
             unit: value.unit,
-            amount: value.amount,
+            amount: value.amount.map(|amount| amount.get()),
+            upper_amount: value.upper_amount.map(|amount| amount.get()),
         }
     }
 }

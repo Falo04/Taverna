@@ -4,7 +4,9 @@ use galvyn::core::re_exports::schemars;
 use galvyn::core::re_exports::schemars::JsonSchema;
 use galvyn::core::re_exports::serde::Deserialize;
 use galvyn::core::re_exports::serde::Serialize;
+use galvyn::core::stuff::schema::SchemaDateTime;
 use galvyn::rorm::fields::types::MaxStr;
+use url::Url;
 
 use crate::http::handler::ingredients::schema::FullIngredient;
 use crate::http::handler::tags::schema::SimpleTag;
@@ -14,7 +16,6 @@ use crate::models::recipes::RecipeName;
 use crate::models::recipes::RecipeUuid;
 use crate::models::recipes::steps::RecipeStepUuid;
 use crate::models::tags::TagUuid;
-use crate::models::user::UserUuid;
 
 /// Represents a simple recipe with associated tags.
 ///
@@ -29,7 +30,7 @@ pub struct SimpleRecipeWithTags {
     pub name: RecipeName,
 
     /// The description of the recipe
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
 
     /// A vector of `SimpleTag` objects representing the tags associated with the recipe.
     pub tags: Vec<SimpleTag>,
@@ -51,7 +52,13 @@ pub struct FullRecipe {
     pub name: MaxStr<255>,
 
     /// The description of the recipe (string, maximum length 1024).
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
+
+    /// The number of servings for the recipe.
+    pub servings: i16,
+
+    /// The source url of the recipe
+    pub source_url: Option<Url>,
 
     /// An optional reference to a simple user object associated with the recipe.
     pub user: SimpleUser,
@@ -65,6 +72,12 @@ pub struct FullRecipe {
 
     /// A vector of `Steps` objects representing the steps associated with the recipe.
     pub steps: Vec<Step>,
+
+    /// When the recipe was created
+    pub created_at: SchemaDateTime,
+
+    /// Last timestamp when the recipe was edited
+    pub edited_at: Option<SchemaDateTime>,
 }
 
 /// Represents a single step in a process.
@@ -82,7 +95,7 @@ pub struct Step {
     pub uuid: Option<RecipeStepUuid>,
 
     /// The actual value of the step (string, maximum length 255).
-    pub step: MaxStr<255>,
+    pub step: MaxStr<2048>,
 
     /// Representing the step's position in the sequence.
     pub index: i16,
@@ -90,18 +103,40 @@ pub struct Step {
 
 /// Represents the request body for creating a new recipe.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct CreateOrUpdateRecipe {
+pub struct CreateRecipe {
     /// The name of the recipe
     pub name: MaxStr<255>,
 
     /// the description of the recipe
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
 
-    /// Optional user which is associated with the recipe.
-    ///
-    /// Optional because if authentication is disabled, I don't know who created the recipe.
-    /// If authentication is enabled, user must be set.
-    pub user: Option<UserUuid>,
+    /// The number of servings for the recipe.
+    pub servings: i16,
+
+    /// The source url of the recipe
+    pub source_url: Option<Url>,
+
+    /// Vector of tag Uuids.
+    pub tags: Vec<TagUuid>,
+
+    /// Vector of all `RecipeIngredients`.
+    pub ingredients: Vec<FullIngredient>,
+
+    /// Vector of all `Steps`.
+    pub steps: Vec<Step>,
+}
+
+/// Represents the request body for creating a new recipe.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct UpdateRecipe {
+    /// The name of the recipe
+    pub name: MaxStr<255>,
+
+    /// the description of the recipe
+    pub description: MaxStr<1024>,
+
+    /// The number of servings for the recipe.
+    pub servings: i16,
 
     /// Vector of tag Uuids.
     pub tags: Vec<TagUuid>,
@@ -117,4 +152,23 @@ pub struct CreateOrUpdateRecipe {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
 pub struct CreateOrUpdateRecipeErrors {
     pub name_already_exists: bool,
+
+    /// Indexes into `ingredients` whose amount or upper amount is not a positive, finite number
+    pub invalid_amount: Vec<usize>,
+
+    /// Indexes into `ingredients` with an upper amount but no amount,
+    /// or an upper amount that is not larger than the amount
+    pub invalid_range: Vec<usize>,
+
+    /// Indexes into `ingredients` with a unit but no amount
+    pub unit_without_amount: Vec<usize>,
+
+    /// The servings value is not in the range of 1 and 999
+    pub invalid_servings: bool,
+
+    /// The source url has to https
+    pub only_https: bool,
+
+    /// The source url has to be a domain
+    pub invalid_domain: bool,
 }

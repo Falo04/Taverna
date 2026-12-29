@@ -27,10 +27,17 @@ pub struct FullIngredient {
     pub name: MaxStr<255>,
 
     /// The unit of the ingredient.
-    pub unit: Units,
+    pub unit: Option<Units>,
 
     /// The quantity of the ingredient.
-    pub amount: i64,
+    ///
+    /// In case of a request it must be a positive, finite number.
+    pub amount: Option<f64>,
+
+    /// The upper end of the amount, if the amount is a range ("2-3").
+    ///
+    /// In case of a request it must be larger than `amount`.
+    pub upper_amount: Option<f64>,
 }
 
 /// Represents the response received after searching for ingredients.
