@@ -9,6 +9,8 @@ const PASTA: FullRecipe = {
     uuid: "recipe-pasta",
     name: "Pasta",
     description: "Quick dinner",
+    servings: 2,
+    created_at: "2027-01-01T12:00:00Z",
     ingredients: [{ uuid: "ing-1", name: "Spaghetti", amount: 200, unit: "Gram" }],
     steps: [{ uuid: "step-1", index: 0, step: "Boil water" }],
     tags: [],
@@ -51,6 +53,7 @@ function stubApi(tags: Array<SimpleTag>, written: unknown = { uuid: "created" })
 async function fillValidRecipe() {
     fireEvent.change(await screen.findByRole("textbox", { name: "Name" }), { target: { value: "Pasta" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Quick dinner" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Servings" }), { target: { value: "4" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Ingredient Name" }), { target: { value: "Salt" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "1" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Step" }), { target: { value: "Cook" } });
@@ -246,6 +249,134 @@ describe("RecipeForm", () => {
         expect(fetch).not.toHaveBeenCalledWith("/api/frontend/v1/recipes", expect.objectContaining({ method: "POST" }));
     });
 
+    it("starts without servings and needs them", async () => {
+        const fetch = stubApi([]);
+        renderApp(<RecipeForm navigate={() => {}} />);
+
+        const servings = (await screen.findByRole("textbox", { name: "Servings" })) as HTMLInputElement;
+        expect(servings.value).toBe("");
+        await fillValidRecipe();
+        fireEvent.change(servings, { target: { value: "" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByText("Servings: a whole number from 1 to 999")).toBeTruthy();
+        expect(servings.getAttribute("aria-invalid")).toBe("true");
+        expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    });
+
+    it.each(["0", "1000", "2.5", "-1", "four"])("marks %j servings and doesn't save", async (text) => {
+        const fetch = stubApi([]);
+        renderApp(<RecipeForm navigate={() => {}} />);
+
+        await fillValidRecipe();
+        const servings = screen.getByRole("textbox", { name: "Servings" });
+        fireEvent.change(servings, { target: { value: text } });
+
+        expect(await screen.findByText("Servings: a whole number from 1 to 999")).toBeTruthy();
+        expect(servings.getAttribute("aria-invalid")).toBe("true");
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false));
+        expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+    });
+
+    it.each(["1", "999"])("saves %s servings", async (text) => {
+        const fetch = stubApi([], { uuid: "recipe-new" });
+        const navigate = vi.fn();
+        renderApp(<RecipeForm navigate={navigate} />);
+
+        await fillValidRecipe();
+        fireEvent.change(screen.getByRole("textbox", { name: "Servings" }), { target: { value: text } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-new"));
+        const [, init] = fetch.mock.calls.find(([, init]) => init?.method === "POST")!;
+        expect(JSON.parse(init!.body as string).servings).toBe(Number(text));
+    });
+
+    it("marks servings the server rejects", async () => {
+        stubApi([], { result: "Err", error: { name_already_exists: false, invalid_servings: true } });
+        const navigate = vi.fn();
+        renderApp(<RecipeForm navigate={navigate} />);
+
+        await fillValidRecipe();
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByText("Servings: a whole number from 1 to 999")).toBeTruthy();
+        expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("saves an empty description", async () => {
+        const fetch = stubApi([], { uuid: "recipe-new" });
+        const navigate = vi.fn();
+        renderApp(<RecipeForm navigate={navigate} />);
+
+        await fillValidRecipe();
+        fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "" } });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-new"));
+        const [, init] = fetch.mock.calls.find(([, init]) => init?.method === "POST")!;
+        expect(JSON.parse(init!.body as string).description).toBe("");
+    });
+
+    it.each([
+        ["Name", 255],
+        ["Description", 1024],
+        ["Ingredient Name", 255],
+        ["Step", 2048],
+    ])("marks a text over the limit of %s in bytes, uncut, and doesn't save", async (label, maxBytes) => {
+        const fetch = stubApi([], { uuid: "recipe-new" });
+        const navigate = vi.fn();
+        renderApp(<RecipeForm navigate={navigate} />);
+
+        await fillValidRecipe();
+        const input = screen.getByRole("textbox", { name: label }) as HTMLInputElement;
+        const tooLong = "a".repeat(maxBytes - 2) + "üü";
+        fireEvent.change(input, { target: { value: tooLong } });
+
+        expect(await screen.findByText("Too long by about 1 character")).toBeTruthy();
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(input.value).toBe(tooLong);
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false));
+        expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+
+        fireEvent.change(input, { target: { value: tooLong + "abc" } });
+        expect(await screen.findByText("Too long by about 4 characters")).toBeTruthy();
+
+        fireEvent.change(input, { target: { value: "a".repeat(maxBytes - 2) + "ü" } });
+        await waitFor(() => expect(screen.queryByText(/Too long/)).toBeNull());
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-new"));
+    });
+
+    it("shows where an imported recipe comes from, not editable and not sent", async () => {
+        const fetch = stubApi([], {});
+        const navigate = vi.fn();
+        renderApp(
+            <RecipeForm
+                formData={{ ...PASTA, source_url: "https://www.chefkoch.de/rezepte/1/Pasta.html" }}
+                navigate={navigate}
+            />,
+        );
+
+        const source = await screen.findByText("Imported from chefkoch.de");
+        expect(source.querySelector("input, a")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-pasta"));
+        const [, init] = fetch.mock.calls.find(([, init]) => init?.method === "PUT")!;
+        expect(JSON.parse(init!.body as string)).not.toHaveProperty("source_url");
+    });
+
+    it("shows no source for a recipe written by hand", async () => {
+        stubApi([]);
+        renderApp(<RecipeForm formData={PASTA} navigate={() => {}} />);
+
+        await screen.findByRole("textbox", { name: "Name" });
+        expect(screen.queryByText(/Imported from/)).toBeNull();
+    });
+
     it("creates a recipe and goes to it", async () => {
         const fetch = stubApi([], { uuid: "recipe-new" });
         const navigate = vi.fn();
@@ -259,6 +390,7 @@ describe("RecipeForm", () => {
         expect(JSON.parse(init!.body as string)).toMatchObject({
             name: "Pasta",
             description: "Quick dinner",
+            servings: 4,
             ingredients: [{ name: "Salt", amount: 1, upper_amount: null, unit: null }],
             steps: [{ index: 0, step: "Cook" }],
             tags: [],
@@ -290,7 +422,7 @@ describe("RecipeForm", () => {
         await waitFor(() => expect(navigate).toHaveBeenCalledWith("recipe-pasta"));
         const [url, init] = fetch.mock.calls.find(([, init]) => init?.method === "PUT")!;
         expect(url).toBe("/api/frontend/v1/recipes/recipe-pasta");
-        expect(JSON.parse(init!.body as string)).toMatchObject({ name: "Pasta al limone" });
+        expect(JSON.parse(init!.body as string)).toMatchObject({ name: "Pasta al limone", servings: 2 });
     });
 
     it("cancels a new recipe to the recipe list and an edit to the recipe, without saving", async () => {
@@ -349,12 +481,12 @@ describe("RecipeForm", () => {
         expect(screen.getByRole("button", { name: "Create tag" })).toHaveProperty("disabled", true);
     });
 
-    it("greys out importing, the photo, times, servings and difficulty", async () => {
+    it("greys out importing, the photo, times and difficulty", async () => {
         stubApi([]);
         renderApp(<RecipeForm navigate={() => {}} />);
 
         await screen.findByRole("textbox", { name: "Name" });
-        for (const name of ["Import from link", "Add a photo", "Prep min", "Cook min", "Servings", "Easy"]) {
+        for (const name of ["Import from link", "Add a photo", "Prep min", "Cook min", "Easy"]) {
             expect(
                 (screen.queryByText(name) ?? screen.getByPlaceholderText(name)).closest("[aria-disabled=true]"),
                 name,

@@ -137,6 +137,8 @@ function renderPasta() {
         uuid: "1234",
         name: "Pasta",
         description: "",
+        servings: 2,
+        created_at: "2027-01-01T12:00:00Z",
         user: TEST_ACCOUNT,
         tags: [],
         ingredients: [],

@@ -33,6 +33,11 @@ export interface ApiErrorResponse {
 }
 
 /**
+ * @maxLength 1024
+ */
+export type MaxStr1024 = string;
+
+/**
  * @maxLength 255
  */
 export type MaxStr255 = string;
@@ -93,7 +98,7 @@ export interface SimpleTag {
  */
 export interface SimpleRecipeWithTags {
   /** The description of the recipe */
-  description: MaxStr255;
+  description: MaxStr1024;
   /** A list of all ingredients for this recipe */
   ingredients: string[];
   /** The name of the recipe */
@@ -116,6 +121,8 @@ export interface SimpleRecipeWithTags {
 export interface ListForSimpleRecipeWithTags {
   list: SimpleRecipeWithTags[];
 }
+
+export type SchemaDateTime = string;
 
 /**
  * Represents different units of measurement.
@@ -180,6 +187,11 @@ export interface FullIngredient {
 }
 
 /**
+ * @maxLength 2048
+ */
+export type MaxStr2048 = string;
+
+/**
  * Represents a single step in a process.
  *
  * This struct will be used for Response and Request.
@@ -188,7 +200,7 @@ export interface Step {
   /** Representing the step's position in the sequence. */
   index: number;
   /** The actual value of the step (string, maximum length 255). */
-  step: MaxStr255;
+  step: MaxStr2048;
   /**
      * An optional UUID representing the step
      *
@@ -222,12 +234,23 @@ export interface SimpleUser {
  * This struct contains information about a recipe, including its unique identifier, name, description, user, tags, ingredients, and steps.
  */
 export interface FullRecipe {
+  /** When the recipe was created */
+  created_at: SchemaDateTime;
   /** The description of the recipe (string, maximum length 1024). */
-  description: MaxStr255;
+  description: MaxStr1024;
+  /** Last timestamp when the recipe was edited */
+  edited_at?: SchemaDateTime | null;
   /** A vector of `RecipeIngredients` objects representing the ingredients associated with the recipe. */
   ingredients: FullIngredient[];
   /** The name of the recipe (string, maximum length 255). */
   name: MaxStr255;
+  /** The number of servings for the recipe. */
+  servings: number;
+  /**
+     * The source url of the recipe
+     * @nullable
+     */
+  source_url?: string | null;
   /** A vector of `Steps` objects representing the steps associated with the recipe. */
   steps: Step[];
   /** A vector of `SimpleTag` objects representing the tags associated with the recipe. */
@@ -241,24 +264,19 @@ export interface FullRecipe {
 /**
  * Represents the request body for creating a new recipe.
  */
-export interface CreateOrUpdateRecipe {
+export interface UpdateRecipe {
   /** the description of the recipe */
-  description: MaxStr255;
+  description: MaxStr1024;
   /** Vector of all `RecipeIngredients`. */
   ingredients: FullIngredient[];
   /** The name of the recipe */
   name: MaxStr255;
+  /** The number of servings for the recipe. */
+  servings: number;
   /** Vector of all `Steps`. */
   steps: Step[];
   /** Vector of tag Uuids. */
   tags: string[];
-  /**
-     * Optional user which is associated with the recipe.
-     *
-     * Optional because if authentication is disabled, I don't know who created the recipe. If authentication is enabled, user must be set.
-     * @nullable
-     */
-  user?: string | null;
 }
 
 /**
@@ -270,12 +288,18 @@ export interface CreateOrUpdateRecipeErrors {
      * @items.minimum 0
      */
   invalid_amount: number[];
+  /** The source url has to be a domain */
+  invalid_domain: boolean;
   /**
      * Indexes into `ingredients` with an upper amount but no amount, or an upper amount that is not larger than the amount
      * @items.minimum 0
      */
   invalid_range: number[];
+  /** The servings value is not in the range of 1 and 999 */
+  invalid_servings: boolean;
   name_already_exists: boolean;
+  /** The source url has to https */
+  only_https: boolean;
   /**
      * Indexes into `ingredients` with a unit but no amount
      * @items.minimum 0
@@ -301,6 +325,29 @@ export interface FormErrorResponseForCreateOrUpdateRecipeErrors {
   error: CreateOrUpdateRecipeErrors;
   /** A constant `"Err"` used to differentiate this schema from any other "Ok" schema */
   result: ErrorConstant;
+}
+
+/**
+ * Represents the request body for creating a new recipe.
+ */
+export interface CreateRecipe {
+  /** the description of the recipe */
+  description: MaxStr1024;
+  /** Vector of all `RecipeIngredients`. */
+  ingredients: FullIngredient[];
+  /** The name of the recipe */
+  name: MaxStr255;
+  /** The number of servings for the recipe. */
+  servings: number;
+  /**
+     * The source url of the recipe
+     * @nullable
+     */
+  source_url?: string | null;
+  /** Vector of all `Steps`. */
+  steps: Step[];
+  /** Vector of tag Uuids. */
+  tags: string[];
 }
 
 /**
@@ -973,14 +1020,14 @@ export const getUpdateRecipeUrl = (recipeUuid: string,) => {
  * @summary Updates an existing recipe based on its UUID.
  */
 export const updateRecipe = async (recipeUuid: string,
-    createOrUpdateRecipe: CreateOrUpdateRecipe, options?: Parameters<typeof customFetch>[1]): Promise<FormErrorResponseForCreateOrUpdateRecipeErrors> => {
+    updateRecipeBody: UpdateRecipe, options?: Parameters<typeof customFetch>[1]): Promise<FormErrorResponseForCreateOrUpdateRecipeErrors> => {
 
   return customFetch<FormErrorResponseForCreateOrUpdateRecipeErrors>(getUpdateRecipeUrl(recipeUuid),
   {
     ...options,
     method: 'PUT',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(createOrUpdateRecipe)
+    body: JSON.stringify(updateRecipeBody)
   }
 );}
 
@@ -1018,9 +1065,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type UpdateRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof updateRecipe>>>
-    export type UpdateRecipeMutationBody = CreateOrUpdateRecipe
+    export type UpdateRecipeMutationBody = UpdateRecipe
     export type UpdateRecipeMutationError = ApiErrorResponse
-    export type UpdateRecipeMutationVariables = {recipeUuid: string;data: CreateOrUpdateRecipe}
+    export type UpdateRecipeMutationVariables = {recipeUuid: string;data: UpdateRecipe}
 
     /**
  * Updates an existing recipe based on its UUID.
@@ -1125,14 +1172,14 @@ export const getCreateRecipeUrl = () => {
  * Creates a new recipe.
  * @summary Creates a new recipe.
  */
-export const createRecipe = async (createOrUpdateRecipe: CreateOrUpdateRecipe, options?: Parameters<typeof customFetch>[1]): Promise<SingleUuid | FormErrorResponseForCreateOrUpdateRecipeErrors> => {
+export const createRecipe = async (createRecipeBody: CreateRecipe, options?: Parameters<typeof customFetch>[1]): Promise<SingleUuid | FormErrorResponseForCreateOrUpdateRecipeErrors> => {
 
   return customFetch<SingleUuid | FormErrorResponseForCreateOrUpdateRecipeErrors>(getCreateRecipeUrl(),
   {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(createOrUpdateRecipe)
+    body: JSON.stringify(createRecipeBody)
   }
 );}
 
@@ -1170,9 +1217,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateRecipeMutationResult = NonNullable<Awaited<ReturnType<typeof createRecipe>>>
-    export type CreateRecipeMutationBody = CreateOrUpdateRecipe
+    export type CreateRecipeMutationBody = CreateRecipe
     export type CreateRecipeMutationError = ApiErrorResponse
-    export type CreateRecipeMutationVariables = {data: CreateOrUpdateRecipe}
+    export type CreateRecipeMutationVariables = {data: CreateRecipe}
 
     /**
  * Creates a new recipe.

@@ -1,13 +1,12 @@
 import {
-    type CreateOrUpdateRecipe,
     type FullIngredient,
     type FullRecipe,
     TagColors,
     Units,
+    type UpdateRecipe,
     useCreateRecipe,
     useCreateTag,
     useGetAllTags,
-    useGetMe,
     useUpdateRecipe,
 } from "@/api/generated/endpoints";
 import { isFormError } from "@/api/form.ts";
@@ -24,15 +23,16 @@ import { Textarea } from "@/components/ui/textarea.tsx";
 import { Toggle } from "@/components/ui/toggle.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
-import { ErrorMessage } from "@/components/ui/text.tsx";
+import { ErrorMessage, Text } from "@/components/ui/text.tsx";
 import { formatAmount, parseAmount, UNIT_LABEL_KEY } from "@/utils/amount.ts";
+import { charactersOver } from "@/utils/text-limit.ts";
 import { TAG_DOT } from "@/utils/tag-dot.ts";
 import { cn } from "@/utils/utils.ts";
 import { useForm } from "@tanstack/react-form";
 import { Link } from "@tanstack/react-router";
 import { CameraIcon, ClockIcon, Link2Icon, PenLineIcon, PlusIcon, TimerIcon, UsersIcon, XIcon } from "lucide-react";
 import React from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 /**
@@ -54,7 +54,6 @@ export function RecipeForm(props: RecipeFormProps) {
     const [tg] = useTranslation();
 
     const { data: tags } = useGetAllTags();
-    const { data: account } = useGetMe();
     const createRecipe = useCreateRecipe();
     const updateRecipe = useUpdateRecipe();
     const createTag = useCreateTag();
@@ -67,6 +66,7 @@ export function RecipeForm(props: RecipeFormProps) {
         defaultValues: {
             name: props.formData?.name ?? "",
             description: props.formData?.description ?? "",
+            servingsText: props.formData?.servings.toString() ?? "",
             ingredients: (props.formData?.ingredients ?? [EMPTY_INGREDIENT]).map((ingredient): IngredientRow => ({
                 ...ingredient,
                 amountText: formatAmount(ingredient.amount, ingredient.upper_amount, i18n.language),
@@ -76,11 +76,11 @@ export function RecipeForm(props: RecipeFormProps) {
         },
         validators: {
             onSubmitAsync: async ({ value }) => {
-                const payload: CreateOrUpdateRecipe = {
-                    user: account?.uuid,
+                const payload: UpdateRecipe = {
                     tags: value.tags.map((tag) => tag.uuid),
                     name: value.name,
                     description: value.description,
+                    servings: Number(value.servingsText),
                     ingredients: value.ingredients
                         .filter((ingredient) => !isEmptyIngredient(ingredient))
                         .map((ingredient) => ({
@@ -101,6 +101,7 @@ export function RecipeForm(props: RecipeFormProps) {
                     return {
                         fields: {
                             name: res.error.name_already_exists ? t("error.name-already-exists") : undefined,
+                            servingsText: res.error.invalid_servings ? t("error.servings-invalid") : undefined,
                         },
                     };
                 }
@@ -115,6 +116,11 @@ export function RecipeForm(props: RecipeFormProps) {
             },
         },
     });
+
+    const tooLong = (value: string, maxBytes: number) => {
+        const count = charactersOver(value, maxBytes);
+        return count > 0 ? t("error.too-long", { count }) : undefined;
+    };
 
     const recipesLink = { to: "/app/recipes", search: {} } as const;
     const back = props.formData
@@ -159,6 +165,17 @@ export function RecipeForm(props: RecipeFormProps) {
                     </GreyedOut>
                 </ToggleGroup>
 
+                {props.formData?.source_url && (
+                    <Text className={"text-[13px] sm:text-[13px]"}>
+                        <Trans
+                            t={t}
+                            i18nKey={"label.imported-from"}
+                            values={{ site: new URL(props.formData.source_url).hostname.replace(/^www\./, "") }}
+                            components={{ site: <React.Fragment /> }}
+                        />
+                    </Text>
+                )}
+
                 <div className={"flex flex-col gap-3"}>
                     <GreyedOut className={"flex w-full"}>
                         <Button
@@ -176,7 +193,7 @@ export function RecipeForm(props: RecipeFormProps) {
                         name="name"
                         validators={{
                             onSubmit: ({ value }) => (value.length === 0 ? t("error.name-required") : undefined),
-                            onChange: ({ value }) => (value.length > 255 ? t("error.too-long") : undefined),
+                            onChange: ({ value }) => tooLong(value, 255),
                         }}
                     >
                         {(field) => (
@@ -194,13 +211,7 @@ export function RecipeForm(props: RecipeFormProps) {
                         )}
                     </form.Field>
 
-                    <form.Field
-                        name="description"
-                        validators={{
-                            onSubmit: ({ value }) => (value.length === 0 ? t("error.description-required") : undefined),
-                            onChange: ({ value }) => (value.length > 255 ? t("error.too-long") : undefined),
-                        }}
-                    >
+                    <form.Field name="description" validators={{ onChange: ({ value }) => tooLong(value, 1024) }}>
                         {(field) => (
                             <div className={"flex flex-col gap-1"}>
                                 <Textarea
@@ -217,31 +228,63 @@ export function RecipeForm(props: RecipeFormProps) {
                         )}
                     </form.Field>
 
-                    <div className={"grid grid-cols-3 gap-3"}>
-                        {(
-                            [
-                                [TimerIcon, t("label.prep-min")],
-                                [ClockIcon, t("label.cook-min")],
-                                [UsersIcon, t("label.servings")],
-                            ] as const
-                        ).map(([Icon, label]) => (
-                            <div key={label} className={"relative"}>
-                                <Icon
-                                    className={
-                                        "text-muted-foreground pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2"
-                                    }
-                                />
-                                <GreyedOut className={"flex w-full"}>
-                                    <Input
-                                        readOnly
-                                        placeholder={label}
-                                        aria-label={label}
-                                        className={"bg-card h-12 ps-9"}
-                                    />
-                                </GreyedOut>
+                    <form.Field
+                        name="servingsText"
+                        validators={{
+                            onSubmit: ({ value }) =>
+                                value.trim().length === 0 ? t("error.servings-invalid") : undefined,
+                            onChange: ({ value }) =>
+                                value.trim().length > 0 && !/^0*[1-9]\d{0,2}$/.test(value.trim())
+                                    ? t("error.servings-invalid")
+                                    : undefined,
+                        }}
+                    >
+                        {(field) => (
+                            <div className={"flex flex-col gap-1"}>
+                                <div className={"grid grid-cols-3 gap-3"}>
+                                    {(
+                                        [
+                                            [TimerIcon, t("label.prep-min")],
+                                            [ClockIcon, t("label.cook-min")],
+                                        ] as const
+                                    ).map(([Icon, label]) => (
+                                        <div key={label} className={"relative"}>
+                                            <Icon
+                                                className={
+                                                    "text-muted-foreground pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2"
+                                                }
+                                            />
+                                            <GreyedOut className={"flex w-full"}>
+                                                <Input
+                                                    readOnly
+                                                    placeholder={label}
+                                                    aria-label={label}
+                                                    className={"bg-card h-12 ps-9 pe-1 placeholder:text-[13px]"}
+                                                />
+                                            </GreyedOut>
+                                        </div>
+                                    ))}
+                                    <div className={"relative"}>
+                                        <UsersIcon
+                                            className={
+                                                "text-muted-foreground pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2"
+                                            }
+                                        />
+                                        <Input
+                                            inputMode={"numeric"}
+                                            value={field.state.value}
+                                            onChange={(e) => field.handleChange(e.target.value)}
+                                            placeholder={t("label.servings")}
+                                            aria-label={t("label.servings")}
+                                            aria-invalid={field.state.meta.errors.length > 0}
+                                            className={"bg-card h-12 ps-9 pe-1 placeholder:text-[13px]"}
+                                        />
+                                    </div>
+                                </div>
+                                <FieldErrors errors={field.state.meta.errors} />
                             </div>
-                        ))}
-                    </div>
+                        )}
+                    </form.Field>
 
                     <GreyedOut className={"flex w-full"}>
                         <ToggleGroup
@@ -397,8 +440,7 @@ export function RecipeForm(props: RecipeFormProps) {
                                                                 )
                                                                     ? t("error.ingre-name")
                                                                     : undefined,
-                                                            onChange: ({ value }) =>
-                                                                value.length > 255 ? t("error.too-long") : undefined,
+                                                            onChange: ({ value }) => tooLong(value, 255),
                                                         }}
                                                     >
                                                         {(f) => (
@@ -576,10 +618,7 @@ export function RecipeForm(props: RecipeFormProps) {
                                                                 value.length === 0
                                                                     ? t("error.step-length-zero")
                                                                     : undefined,
-                                                            onChange: ({ value }) =>
-                                                                value.length > 255
-                                                                    ? t("error.step-length-255")
-                                                                    : undefined,
+                                                            onChange: ({ value }) => tooLong(value, 2048),
                                                         }}
                                                     >
                                                         {(f) => (

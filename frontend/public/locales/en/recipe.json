@@ -40,16 +40,16 @@
         "no-recipes": "You haven't stored any recipes. Create your first one to get started."
     },
     "error": {
-        "description-required": "A description is required for the recipe",
         "ingre-amount-for-unit": "A unit needs an amount",
         "ingre-amount-invalid": "Enter an amount like 2, 0.5, 1/2 or 2-3",
         "ingre-name": "Please provide a name",
         "name-already-exists": "A recipe with this name already exists",
         "name-required": "A name is required for the recipe",
-        "step-length-255": "Step cannot be longer than 255 characters",
+        "servings-invalid": "Servings: a whole number from 1 to 999",
         "step-length-zero": "Step cannot be empty",
         "tag-name-already-exists": "A tag with this name already exists",
-        "too-long": "Input is too long, it must be 255 characters or fewer"
+        "too-long_one": "Too long by about {{count}} character",
+        "too-long_other": "Too long by about {{count}} characters"
     },
     "heading": {
         "all-recipes": "All recipes",
@@ -64,12 +64,14 @@
     "label": {
         "all-tags": "All tags",
         "amount": "Amount",
-        "author": "By {{name}}",
+        "author": "by {{name}}",
         "cook": "Cook",
         "cook-min": "Cook min",
         "count-of-total": "{{count}} of {{total}}",
         "difficulty": "Difficulty",
+        "edited": "Edited {{date}}",
         "get-an-idea": "Get an idea from your recipes",
+        "imported-from": "Imported from <site>{{site}}</site>",
         "ingredient-name": "Ingredient Name",
         "last-cooked": "Last cooked",
         "not-sure": "Not sure what to cook?",

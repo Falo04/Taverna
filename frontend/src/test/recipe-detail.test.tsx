@@ -14,6 +14,8 @@ const PASTA: FullRecipe = {
     uuid: "11111111-1111-1111-1111-111111111111",
     name: "Pasta al pomodoro",
     description: "Quick tomato pasta",
+    servings: 4,
+    created_at: "2027-01-01T12:00:00Z",
     user: TEST_ACCOUNT,
     tags: [{ uuid: "22222222-2222-2222-2222-222222222222", name: "Quick", color: "Red" }],
     ingredients: [
@@ -25,6 +27,8 @@ const PASTA: FullRecipe = {
         { uuid: "s1", index: 0, step: "Boil the pasta" },
     ],
 };
+
+const CHEFKOCH = "https://www.chefkoch.de/rezepte/1/Pasta.html";
 
 const PASTA_PATH = `/app/recipes/${PASTA.uuid}`;
 
@@ -42,10 +46,43 @@ describe("RecipeDetail", () => {
         const tag = await screen.findByRole("link", { name: "Quick" });
         const name = screen.getByRole("heading", { level: 1, name: "Pasta al pomodoro" });
         const description = screen.getByText("Quick tomato pasta");
-        const author = screen.getByText("By Ada Lovelace");
+        const author = screen.getByText("by Ada Lovelace");
         expect(tag.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(name.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(description.compareDocumentPosition(author) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it.each([
+        ["neither imported nor edited", null, null, "by Ada Lovelace"],
+        ["imported", CHEFKOCH, null, "by Ada Lovelace · Imported from chefkoch.de"],
+        ["edited", null, "2027-01-03T12:00:00Z", "by Ada Lovelace · Edited 3 Jan 2027"],
+        [
+            "imported and edited",
+            CHEFKOCH,
+            "2027-01-03T12:00:00Z",
+            "by Ada Lovelace · Imported from chefkoch.de · Edited 3 Jan 2027",
+        ],
+    ])("shows the author line of a recipe that is %s", async (_, source_url, edited_at, line) => {
+        renderRecipe({ ...PASTA, source_url, edited_at });
+
+        const author = await screen.findByText(/^by Ada Lovelace/);
+        expect(author.textContent).toBe(line);
+    });
+
+    it("links the site name to the source URL in a new tab", async () => {
+        renderRecipe({ ...PASTA, source_url: CHEFKOCH });
+
+        const site = await screen.findByRole("link", { name: "chefkoch.de" });
+        expect(site.getAttribute("href")).toBe(CHEFKOCH);
+        expect(site.getAttribute("target")).toBe("_blank");
+    });
+
+    it("shows the servings next to the stats that come later", async () => {
+        renderRecipe(PASTA);
+
+        const stat = (await screen.findByText("Servings")).parentElement!;
+        expect(stat.textContent).toBe("Servings4");
+        expect(stat.closest("[aria-disabled=true]")).toBeNull();
     });
 
     it("links each tag to the recipe list filtered by it", async () => {
@@ -115,7 +152,7 @@ describe("RecipeDetail", () => {
         for (const name of ["Favourite", "Change photo", "Start cooking", "Plan", "Shopping list", "I cooked this"]) {
             expect((await screen.findByRole("button", { name })).getAttribute("aria-disabled")).toBe("true");
         }
-        for (const label of ["Prep", "Cook", "Servings", "Difficulty"]) {
+        for (const label of ["Prep", "Cook", "Difficulty"]) {
             const stat = screen.getByText(label).parentElement!;
             expect(stat.textContent).toBe(`${label}–`);
             expect(stat.closest("[aria-disabled=true]")).not.toBeNull();

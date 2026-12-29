@@ -40,16 +40,16 @@
         "no-recipes": "Du hast noch keine Rezepte gespeichert. Erstelle dein erstes Rezept, um loszulegen."
     },
     "error": {
-        "description-required": "Eine Beschreibung f\u00fcr das Rezept ist erforderlich",
         "ingre-amount-for-unit": "Eine Einheit braucht eine Menge",
         "ingre-amount-invalid": "Gib eine Menge wie 2, 0,5, 1/2 oder 2-3 an",
         "ingre-name": "Bitte gib einen Namen an",
         "name-already-exists": "Ein Rezept mit diesem Namen existiert bereits",
         "name-required": "Ein Rezeptname ist erforderlich",
-        "step-length-255": "Einzelschritt darf nicht l\u00e4nger als 255 Zeichen sein",
+        "servings-invalid": "Portionen: eine ganze Zahl von 1 bis 999",
         "step-length-zero": "Einzelschritt darf nicht leer sein",
         "tag-name-already-exists": "Ein Tag mit diesem Namen existiert bereits",
-        "too-long": "Die Eingabe ist zu lang. Maximal 255 Zeichen erlaubt"
+        "too-long_one": "Etwa {{count}} Zeichen zu lang",
+        "too-long_other": "Etwa {{count}} Zeichen zu lang"
     },
     "heading": {
         "all-recipes": "Alle Rezepte",
@@ -64,12 +64,14 @@
     "label": {
         "all-tags": "Alle Tags",
         "amount": "Menge",
-        "author": "Von {{name}}",
+        "author": "von {{name}}",
         "cook": "Kochzeit",
         "cook-min": "Kochzeit (Min.)",
         "count-of-total": "{{count}} von {{total}}",
         "difficulty": "Schwierigkeit",
+        "edited": "Bearbeitet am {{date}}",
         "get-an-idea": "Lass dich von deinen Rezepten inspirieren",
+        "imported-from": "Importiert von <site>{{site}}</site>",
         "ingredient-name": "Zutatenname",
         "last-cooked": "Zuletzt gekocht",
         "not-sure": "Keine Idee, was du kochen sollst?",
