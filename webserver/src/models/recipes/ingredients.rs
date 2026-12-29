@@ -16,8 +16,8 @@ use crate::models::DatabaseResult;
 use crate::models::ingredients::Ingredient;
 use crate::models::ingredients::db::IngredientModel;
 use crate::models::recipes::RecipeUuid;
+use crate::models::recipes::amount::Amount;
 use crate::models::recipes::db::RecipeIngredientModel;
-use crate::utils::amount::Amount;
 
 /// A concrete ingredient entry within a specific recipe.
 ///

@@ -23,7 +23,7 @@ pub struct RecipeStep {
     pub uuid: RecipeStepUuid,
 
     /// The textual content of the step.
-    pub step: MaxStr<255>,
+    pub step: MaxStr<2048>,
 
     /// The position of the step within the recipe flow.
     pub index: i16,
@@ -94,7 +94,7 @@ impl RecipeStep {
 #[derive(Debug, Clone)]
 pub struct RecipeStepInsertParams {
     /// The textual content of the step.
-    pub step: MaxStr<255>,
+    pub step: MaxStr<2048>,
     /// The position of the step within the recipe flow.
     pub index: i16,
 }

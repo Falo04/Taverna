@@ -5,6 +5,7 @@ use galvyn::core::stuff::api_error::ApiResult;
 use galvyn::core::stuff::api_error::FormErrors;
 use galvyn::core::stuff::api_json::ApiJson;
 use galvyn::core::stuff::schema::List;
+use galvyn::core::stuff::schema::SchemaDateTime;
 use galvyn::core::stuff::schema::SingleUuid;
 use galvyn::delete;
 use galvyn::get;
@@ -12,8 +13,9 @@ use galvyn::post;
 use galvyn::put;
 use galvyn::rorm::Database;
 
-use super::schema::CreateOrUpdateRecipe;
 use super::schema::CreateOrUpdateRecipeErrors;
+use super::schema::CreateRecipe;
+use super::schema::UpdateRecipe;
 use crate::http::handler::ingredients::schema::FullIngredient;
 use crate::http::handler::recipes::schema::FullRecipe;
 use crate::http::handler::recipes::schema::SimpleRecipeWithTags;
@@ -26,10 +28,14 @@ use crate::models::recipes::RecipeCreateParams;
 use crate::models::recipes::RecipeName;
 use crate::models::recipes::RecipeUpdateParams;
 use crate::models::recipes::RecipeUuid;
+use crate::models::recipes::amount::Amount;
 use crate::models::recipes::ingredients::RecipeIngredientInsertParams;
+use crate::models::recipes::servings::Servings;
+use crate::models::recipes::servings::ServingsError;
+use crate::models::recipes::source_url::SourceUrl;
+use crate::models::recipes::source_url::SourceUrlError;
 use crate::models::recipes::steps::RecipeStepInsertParams;
 use crate::models::user::User;
-use crate::utils::amount::Amount;
 
 /// Retrieves all recipes with their associated tags.
 #[get("/all")]
@@ -72,6 +78,10 @@ pub async fn get_recipe(Path(recipe_uuid): Path<RecipeUuid>) -> ApiResult<ApiJso
             .collect(),
         tags: recipe.tags.into_iter().map(SimpleTag::from).collect(),
         steps: recipe.steps.into_iter().map(Step::from).collect(),
+        servings: recipe.servings.get(),
+        source_url: recipe.source_url.map(|x| x.into_inner()),
+        created_at: SchemaDateTime(recipe.created_at),
+        edited_at: recipe.edited_at.map(SchemaDateTime),
     }))
 }
 
@@ -79,7 +89,7 @@ pub async fn get_recipe(Path(recipe_uuid): Path<RecipeUuid>) -> ApiResult<ApiJso
 #[post("/")]
 pub async fn create_recipe(
     user: User,
-    ApiJson(request): ApiJson<CreateOrUpdateRecipe>,
+    ApiJson(request): ApiJson<CreateRecipe>,
 ) -> ApiResult<ApiJson<SingleUuid>, CreateOrUpdateRecipeErrors> {
     let mut tx = Database::global().start_transaction().await?;
 
@@ -89,6 +99,24 @@ pub async fn create_recipe(
         errors.name_already_exists = true;
         return errors.fail();
     };
+    let source_url = match request.source_url.map(SourceUrl::new).transpose() {
+        Ok(source_url) => source_url,
+        Err(SourceUrlError::NoHttps) => {
+            errors.only_https = true;
+            None
+        }
+        Err(SourceUrlError::NoDomain) => {
+            errors.invalid_domain = true;
+            None
+        }
+    };
+    let servings = match Servings::new(request.servings) {
+        Ok(servings) => servings,
+        Err(ServingsError::Range) => {
+            errors.invalid_servings = true;
+            return errors.fail();
+        }
+    };
     errors.check()?;
 
     let recipe = Recipe::create(
@@ -96,6 +124,8 @@ pub async fn create_recipe(
         RecipeCreateParams {
             name,
             description: request.description,
+            servings,
+            source_url,
             user: user.uuid,
             ingredients,
             steps: step_params(request.steps),
@@ -114,7 +144,7 @@ pub async fn create_recipe(
 #[put("/{recipe_uuid}")]
 pub async fn update_recipe(
     Path(recipe_uuid): Path<RecipeUuid>,
-    ApiJson(request): ApiJson<CreateOrUpdateRecipe>,
+    ApiJson(request): ApiJson<UpdateRecipe>,
 ) -> ApiResult<(), CreateOrUpdateRecipeErrors> {
     let mut tx = Database::global().start_transaction().await?;
 
@@ -132,6 +162,13 @@ pub async fn update_recipe(
     } else {
         None
     };
+    let servings = match Servings::new(request.servings) {
+        Ok(servings) => Some(servings),
+        Err(ServingsError::Range) => {
+            errors.invalid_servings = true;
+            None
+        }
+    };
     let ingredients = ingredient_params(request.ingredients, &mut errors);
     errors.check()?;
 
@@ -141,6 +178,7 @@ pub async fn update_recipe(
             RecipeUpdateParams {
                 name,
                 description: Some(request.description),
+                servings,
                 ingredients: Some(ingredients),
                 steps: Some(step_params(request.steps)),
                 tags: Some(request.tags),

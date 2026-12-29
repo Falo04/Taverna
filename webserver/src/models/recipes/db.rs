@@ -11,10 +11,12 @@ use uuid::Uuid;
 
 use crate::custom_db_enum;
 use crate::models::ingredients::db::IngredientModel;
+use crate::models::recipes::amount::Amount;
 use crate::models::recipes::ingredients::Units;
+use crate::models::recipes::servings::Servings;
+use crate::models::recipes::source_url::SourceUrl;
 use crate::models::tags::db::TagModel;
 use crate::models::user::db::UserModel;
-use crate::utils::amount::Amount;
 
 /// Represents a recipe model
 ///
@@ -31,7 +33,13 @@ pub struct RecipeModel {
     pub name: MaxStr<255>,
 
     /// A longer description of the recipe.
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
+
+    /// URL where the recipe was imported from
+    pub source_url: Option<SourceUrl>,
+
+    /// Number of servings for this recipe.
+    pub servings: Servings,
 
     /// A foreign key referencing a `User` model.
     pub user: ForeignModel<UserModel>,
@@ -54,6 +62,10 @@ pub struct RecipeModel {
     /// When the recipe was created
     #[rorm(auto_create_time)]
     pub created_at: OffsetDateTime,
+
+    /// Last timestamp when the recipe was edited
+    #[rorm(auto_update_time)]
+    pub edited_at: Option<OffsetDateTime>,
 }
 
 /// Patch for recipes
@@ -65,7 +77,11 @@ pub struct RecipeModelPatch {
     /// The name of the recipe.
     pub name: MaxStr<255>,
     /// A longer description of the recipe.
-    pub description: MaxStr<255>,
+    pub description: MaxStr<1024>,
+    /// URL where the recipe was imported from
+    pub source_url: Option<SourceUrl>,
+    /// For how many people the recipe was initially designed
+    pub servings: Servings,
     /// A foreign key referencing a `User` model.
     pub user: ForeignModel<UserModel>,
 }
@@ -103,7 +119,7 @@ pub struct RecipeStepModel {
     pub recipe: ForeignModel<RecipeModel>,
 
     /// The text of the step.
-    pub step: MaxStr<255>,
+    pub step: MaxStr<2048>,
 
     /// The order of the step within the recipe.
     pub index: i16,
